@@ -110,6 +110,12 @@ public class Room {
         return state;
     }
 
+    synchronized void refreshActivityIfPlaying(long now) {
+        if (!members.isEmpty() && state.playing()) {
+            lastActive = now;
+        }
+    }
+
     public synchronized RoomSummary summary() {
         // Phòng khoá PIN: không lộ tên phim đang chiếu ra sảnh công khai
         String playingTitle = !hasPin() && state != null && state.source() != null ? state.source().title() : null;

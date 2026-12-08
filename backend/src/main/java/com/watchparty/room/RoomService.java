@@ -118,16 +118,20 @@ public class RoomService {
         }
     }
 
-    /** Xoá phòng trống quá 15 phút hoặc phòng không có phản hồi/thao tác quá 45 phút. */
+    /** Xoá phòng trống quá 15 phút hoặc phòng không phát video, không hoạt động quá 45 phút. */
     @Scheduled(fixedDelay = 60 * 1000)
     public void cleanup() {
-        long now = System.currentTimeMillis();
+        cleanup(System.currentTimeMillis());
+    }
+
+    void cleanup(long now) {
         long emptyCutoff = now - EMPTY_ROOM_TTL.toMillis();
         long idleCutoff = now - IDLE_ROOM_TTL.toMillis();
         rooms.values().removeIf(r -> {
             if (r.isPinned()) {
                 return false;
             }
+            r.refreshActivityIfPlaying(now);
             boolean emptyStale = r.memberCount() == 0 && r.getLastActive() < emptyCutoff;
             boolean idleStale = r.getLastActive() < idleCutoff;
             if (emptyStale || idleStale) {
