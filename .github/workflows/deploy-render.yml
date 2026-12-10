@@ -1,6 +1,5 @@
-# Mỗi lần push lên main -> gọi Deploy Hook của Render để build lại cả FE + BE.
-# Cần tạo secret RENDER_DEPLOY_HOOK (GitHub repo -> Settings -> Secrets and variables -> Actions).
-# Chưa tạo secret thì workflow chỉ in cảnh báo, không báo lỗi.
+# Render Blueprint autoDeployTrigger: commit deploys on each push.
+# This hook is an optional manual trigger; configure RENDER_DEPLOY_HOOK in GitHub Actions secrets to use it.
 name: Deploy to Render
 
 on:
@@ -17,7 +16,7 @@ jobs:
           HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::warning::Chưa có secret RENDER_DEPLOY_HOOK, bỏ qua deploy."
+            echo "::warning::RENDER_DEPLOY_HOOK is not configured; relying on Render Blueprint auto-deploy."
             exit 0
           fi
           curl -fsS -X POST "$HOOK" > /dev/null

@@ -6,6 +6,7 @@ services:
     dockerContext: ./backend
     region: singapore
     plan: free
+    autoDeployTrigger: commit
     healthCheckPath: /api/time
     envVars:
       - key: PORT
