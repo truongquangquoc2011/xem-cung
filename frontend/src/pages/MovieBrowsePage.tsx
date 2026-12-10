@@ -61,6 +61,7 @@ export function MovieBrowsePage() {
   const [draftFilters, setDraftFilters] = useState<MovieFilters>(filters);
   const [joinCode, setJoinCode] = useState('');
   const [joining, setJoining] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [pinModalRoom, setPinModalRoom] = useState<RoomSummary | null>(null);
   const [joinPinInput, setJoinPinInput] = useState('');
@@ -68,6 +69,14 @@ export function MovieBrowsePage() {
   const [checkingPin, setCheckingPin] = useState(false);
 
   useEffect(() => setQueryInput(query), [query]);
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!metadataProfileName) {
@@ -133,6 +142,7 @@ export function MovieBrowsePage() {
   };
 
   const selectCategory = (slug: string) => {
+    setMobileMenuOpen(false);
     updateParams({
       category: slug,
       country: slug && COUNTRY_CATEGORY_SLUGS.includes(slug) ? '' : filters.country,
@@ -141,6 +151,7 @@ export function MovieBrowsePage() {
   };
 
   const selectCountry = (country: string) => {
+    setMobileMenuOpen(false);
     updateParams({
       country,
       category: country && COUNTRY_CATEGORY_SLUGS.includes(category) ? '' : category,
@@ -274,74 +285,115 @@ export function MovieBrowsePage() {
       : 0;
   return (
     <div className="movie-browse-page">
-      <nav className="topnav solid movie-browse-nav">
+      <nav className={`topnav solid movie-browse-nav ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
         <Logo size="lg" />
-        <div className="topnav-quick-filters movie-browse-quick-nav">
-          <QuickFilter
-            filterId="genre"
-            label="Thể loại"
-            allLabel="Tất cả thể loại"
-            value={genreValue}
-            options={MOVIE_GENRES}
-            onSelect={selectCategory}
-          />
-          <button
-            className={`quick-filter-trigger quick-category-link ${category === 'phim-bo' ? 'active' : ''}`}
-            type="button"
-            aria-pressed={category === 'phim-bo'}
-            onClick={() => selectCategory('phim-bo')}
-          >
-            Phim bộ
-          </button>
-          <button
-            className={`quick-filter-trigger quick-category-link ${category === 'phim-le' ? 'active' : ''}`}
-            type="button"
-            aria-pressed={category === 'phim-le'}
-            onClick={() => selectCategory('phim-le')}
-          >
-            Phim lẻ
-          </button>
-          <button
-            className={`quick-filter-trigger quick-category-link ${category === 'phim-chieu-rap' ? 'active' : ''}`}
-            type="button"
-            aria-pressed={category === 'phim-chieu-rap'}
-            onClick={() => selectCategory('phim-chieu-rap')}
-          >
-            Phim chiếu rạp
-          </button>
-          <QuickFilter
-            filterId="country"
-            label="Quốc gia"
-            allLabel="Tất cả quốc gia"
-            value={filters.country}
-            options={MOVIE_COUNTRIES}
-            onSelect={selectCountry}
-          />
+        <div className="topnav-menu-panel" id="browse-mobile-menu">
+          <div className="nav-mobile-header">
+            <Logo />
+            <button
+              className="icon-btn"
+              type="button"
+              aria-label="Đóng menu"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m6 6 12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          <section className="nav-mobile-section">
+            <p className="nav-mobile-section-title">Khám phá phim</p>
+            <div className="topnav-quick-filters movie-browse-quick-nav">
+              <QuickFilter
+                filterId="genre"
+                label="Thể loại"
+                allLabel="Tất cả thể loại"
+                value={genreValue}
+                options={MOVIE_GENRES}
+                onSelect={selectCategory}
+              />
+              <button
+                className={`quick-filter-trigger quick-category-link ${category === 'phim-bo' ? 'active' : ''}`}
+                type="button"
+                aria-pressed={category === 'phim-bo'}
+                onClick={() => selectCategory('phim-bo')}
+              >
+                Phim bộ
+              </button>
+              <button
+                className={`quick-filter-trigger quick-category-link ${category === 'phim-le' ? 'active' : ''}`}
+                type="button"
+                aria-pressed={category === 'phim-le'}
+                onClick={() => selectCategory('phim-le')}
+              >
+                Phim lẻ
+              </button>
+              <button
+                className={`quick-filter-trigger quick-category-link ${category === 'phim-chieu-rap' ? 'active' : ''}`}
+                type="button"
+                aria-pressed={category === 'phim-chieu-rap'}
+                onClick={() => selectCategory('phim-chieu-rap')}
+              >
+                Phim chiếu rạp
+              </button>
+              <QuickFilter
+                filterId="country"
+                label="Quốc gia"
+                allLabel="Tất cả quốc gia"
+                value={filters.country}
+                options={MOVIE_COUNTRIES}
+                onSelect={selectCountry}
+              />
+            </div>
+          </section>
+          <section className="nav-mobile-section">
+            <p className="nav-mobile-section-title">Vào phòng</p>
+            <form className="nav-join movie-browse-join" onSubmit={joinRoom}>
+              <input
+                value={joinCode}
+                onChange={(event) => {
+                  setJoinCode(event.target.value);
+                  setJoinError(null);
+                }}
+                placeholder="Mã phòng / link"
+                aria-label="Mã phòng hoặc link mời"
+              />
+              <button className="btn btn-outline" disabled={joining || !joinCode.trim()}>
+                {joining ? 'Đang vào…' : 'Vào phòng'}
+              </button>
+              {!(
+                window.location.hostname === 'tauri.localhost' ||
+                window.location.protocol === 'tauri:' ||
+                '__TAURI_INTERNALS__' in window ||
+                '__TAURI__' in window
+              ) && (
+                <a className="btn btn-primary" href="/download.html" title="Tải Xem Cùng Desktop (Windows / macOS)">
+                  Tải App
+                </a>
+              )}
+            </form>
+          </section>
         </div>
-        <form className="nav-join movie-browse-join" onSubmit={joinRoom}>
-          <input
-            value={joinCode}
-            onChange={(event) => {
-              setJoinCode(event.target.value);
-              setJoinError(null);
-            }}
-            placeholder="Nhập mã phòng"
-            aria-label="Mã phòng hoặc link mời"
+        <button
+          className="icon-btn nav-menu-toggle"
+          type="button"
+          aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="browse-mobile-menu"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {mobileMenuOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
+          </svg>
+        </button>
+        {mobileMenuOpen && (
+          <button
+            className="nav-menu-backdrop"
+            type="button"
+            aria-label="Đóng menu"
+            onClick={() => setMobileMenuOpen(false)}
           />
-          <button className="btn btn-outline" disabled={joining || !joinCode.trim()}>
-            {joining ? 'Đang vào…' : 'Vào phòng'}
-          </button>
-          {!(
-            window.location.hostname === 'tauri.localhost' ||
-            window.location.protocol === 'tauri:' ||
-            '__TAURI_INTERNALS__' in window ||
-            '__TAURI__' in window
-          ) && (
-            <a className="btn btn-primary" href="/download.html" title="Tải Xem Cùng Desktop (Windows / macOS)">
-              Tải App
-            </a>
-          )}
-        </form>
+        )}
       </nav>
 
       <main className="movie-browse-main">
@@ -411,7 +463,10 @@ export function MovieBrowsePage() {
                 placeholder="Tìm tên phim, diễn viên, anime, phim bộ…"
                 aria-label="Tìm phim hoặc diễn viên"
               />
-              <button className="btn btn-primary" type="submit">Tìm kiếm</button>
+              <button className="btn btn-primary" type="submit" aria-label="Tìm kiếm">
+                <span className="movie-search-label-full">Tìm kiếm</span>
+                <span className="movie-search-label-short">Tìm</span>
+              </button>
             </form>
             <div className="movie-browse-filterbar">
               <button
@@ -429,48 +484,6 @@ export function MovieBrowsePage() {
             </div>
           </div>
 
-          <div className="movie-browse-quick-filters">
-            <QuickFilter
-              filterId="genre"
-              label="Thể loại"
-              allLabel="Tất cả thể loại"
-              value={genreValue}
-              options={MOVIE_GENRES}
-              onSelect={selectCategory}
-            />
-            <button
-              className={`quick-filter-trigger quick-category-link ${category === 'phim-bo' ? 'active' : ''}`}
-              type="button"
-              aria-pressed={category === 'phim-bo'}
-              onClick={() => selectCategory('phim-bo')}
-            >
-              Phim bộ
-            </button>
-            <button
-              className={`quick-filter-trigger quick-category-link ${category === 'phim-le' ? 'active' : ''}`}
-              type="button"
-              aria-pressed={category === 'phim-le'}
-              onClick={() => selectCategory('phim-le')}
-            >
-              Phim lẻ
-            </button>
-            <button
-              className={`quick-filter-trigger quick-category-link ${category === 'phim-chieu-rap' ? 'active' : ''}`}
-              type="button"
-              aria-pressed={category === 'phim-chieu-rap'}
-              onClick={() => selectCategory('phim-chieu-rap')}
-            >
-              Phim chiếu rạp
-            </button>
-            <QuickFilter
-              filterId="country"
-              label="Quốc gia"
-              allLabel="Tất cả quốc gia"
-              value={filters.country}
-              options={MOVIE_COUNTRIES}
-              onSelect={selectCountry}
-            />
-          </div>
         </section>
 
         <section className="movie-browse-results" aria-live="polite">
