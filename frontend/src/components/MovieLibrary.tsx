@@ -231,9 +231,14 @@ export function MovieLibrary({
               {detail.poster && (
                 <div className="detail-backdrop" style={{ backgroundImage: `url(${detail.poster})` }} aria-hidden="true" />
               )}
-              {detail.poster && <img src={detail.poster} alt="" className="detail-poster" />}
+              {detail.poster && (
+                <img src={detail.poster} alt="" className="detail-poster" />
+              )}
               <div className="detail-info">
                 <h3>{detail.title}</h3>
+                {detail.originalTitle && detail.originalTitle !== detail.title && (
+                  <p className="detail-original-title">{detail.originalTitle}</p>
+                )}
                 {detail.year && <p className="muted">{detail.year}</p>}
                 <MovieMetadata detail={detail} />
                 {detail.description && <p className="detail-desc">{detail.description}</p>}
@@ -268,9 +273,7 @@ export function MovieLibrary({
                       {m.poster && <img src={m.poster} alt="" loading="lazy" />}
                       {period && <span className={`rank-badge ${idx < 3 ? 'top' : ''}`}>#{(page - 1) * 20 + idx + 1}</span>}
                       {m.currentEpisode && <span className="ep-badge">{m.currentEpisode}</span>}
-                      <span className="poster-play" aria-hidden="true">
-                        ▶
-                      </span>
+                      <span className="poster-play" aria-hidden="true">▶</span>
                     </div>
                     <span className="movie-title">{m.title}</span>
                     <span className="muted small">{[m.year, m.quality].filter(Boolean).join(' · ')}</span>

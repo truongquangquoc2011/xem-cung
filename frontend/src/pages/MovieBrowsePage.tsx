@@ -17,6 +17,7 @@ import {
 import { Logo } from '../components/Logo';
 import { QuickFilter } from '../components/QuickFilter';
 import { MovieMetadata } from '../components/MovieMetadata';
+import { EpisodePicker } from '../components/EpisodePicker';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
 import type { MovieDetail, MoviePage, RoomSummary } from '../types';
 import { loadName } from '../utils';
@@ -564,9 +565,14 @@ export function MovieBrowsePage() {
                   {movieDetail.poster && (
                     <div className="detail-backdrop" style={{ backgroundImage: `url(${movieDetail.poster})` }} aria-hidden="true" />
                   )}
-                  {movieDetail.poster && <img src={movieDetail.poster} alt={movieDetail.title} className="detail-poster" />}
+                  {movieDetail.poster && (
+                    <img src={movieDetail.poster} alt={movieDetail.title} className="detail-poster" />
+                  )}
                   <div className="detail-info">
                     <h3>{movieDetail.title}</h3>
+                    {movieDetail.originalTitle && movieDetail.originalTitle !== movieDetail.title && (
+                      <p className="detail-original-title">{movieDetail.originalTitle}</p>
+                    )}
                     {movieDetail.year && <p className="muted">{movieDetail.year}</p>}
                     <MovieMetadata detail={movieDetail} onSelect={filterByMetadata} />
                     {movieDetail.description && <p className="detail-desc">{movieDetail.description}</p>}
@@ -581,18 +587,17 @@ export function MovieBrowsePage() {
                           ▶ Xem phim
                         </button>
                         {movieDetail.episodes.length > 1 && (
-                          <div className="episode-list" aria-label="Chọn tập">
-                            {movieDetail.episodes.map((episode, episodeIndex) => (
-                              <button
-                                key={`${episode.url}-${episodeIndex}`}
-                                className="btn btn-secondary"
-                                type="button"
-                                onClick={() => navigate(`/xem/${encodeURIComponent(movieDetail.id)}?tap=${episodeIndex}`)}
-                              >
-                                {episode.name || `Tập ${episodeIndex + 1}`}
-                              </button>
-                            ))}
-                          </div>
+                          <EpisodePicker
+                            episodes={movieDetail.episodes}
+                            onPick={(episode) => {
+                              const episodeIndex = movieDetail.episodes.findIndex(
+                                (candidate) => candidate.url === episode.url,
+                              );
+                              if (episodeIndex >= 0) {
+                                navigate(`/xem/${encodeURIComponent(movieDetail.id)}?tap=${episodeIndex}`);
+                              }
+                            }}
+                          />
                         )}
                       </div>
                     )}

@@ -93,7 +93,7 @@ export function groupEpisodes(episodes: Episode[]): EpisodeGroup[] {
 
   const parsed = episodes.map((ep, index) => {
     const { base, version } = splitLabel(ep.name);
-    const kind = version ? detectKind(version) : detectKind(base);
+    const kind = detectKind(`${version} ${base}`);
     const server = /#\s*(\d+)/.exec(version)?.[1] ?? '1';
     const versionKey = version ? `${kind}-${server}` : 'default';
     if (version) {

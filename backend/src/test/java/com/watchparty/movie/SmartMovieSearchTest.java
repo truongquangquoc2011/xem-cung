@@ -88,6 +88,31 @@ class SmartMovieSearchTest {
     }
 
     @Test
+    void timDuocPhimBangTenGocDaDuocIndex() {
+        MovieProvider fake = new MovieProvider() {
+            @Override
+            public MoviePage search(String query, int page) {
+                if (query.isEmpty()) {
+                    return new MoviePage(List.of(new MovieSummary(
+                            "movie-1", "Bóng Ma Báo Thù", "2026", "", "", "", "", "The Shadow Strikes")), page, 1);
+                }
+                return new MoviePage(List.of(), page, 1);
+            }
+
+            @Override
+            public MovieDetail detail(String id) {
+                return null;
+            }
+        };
+        SmartMovieSearch search = new SmartMovieSearch(fake);
+
+        search.search("", "", "", 1);
+        MoviePage result = search.search("The Shadow Strikes", "", "", 1);
+
+        assertEquals(List.of("movie-1"), result.items().stream().map(MovieSummary::id).toList());
+    }
+
+    @Test
     void timTheoTenDienVienKhiKhongTimThayTenPhim() {
         MovieProvider fake = new MovieProvider() {
             @Override

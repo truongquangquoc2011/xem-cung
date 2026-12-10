@@ -1000,9 +1000,14 @@ export function HomePage() {
                     aria-hidden="true"
                   />
                 )}
-                {pickedDetail.poster && <img src={pickedDetail.poster} alt="" className="detail-poster" />}
+                {pickedDetail.poster && (
+                  <img src={pickedDetail.poster} alt="" className="detail-poster" />
+                )}
                 <div className="detail-info">
                   <h3>{pickedDetail.title}</h3>
+                  {pickedDetail.originalTitle && pickedDetail.originalTitle !== pickedDetail.title && (
+                    <p className="detail-original-title">{pickedDetail.originalTitle}</p>
+                  )}
                   {pickedDetail.year && <p className="muted">{pickedDetail.year}</p>}
                   <MovieMetadata detail={pickedDetail} />
                   {pickedDetail.description && <p className="detail-desc">{pickedDetail.description}</p>}
@@ -1044,9 +1049,14 @@ export function HomePage() {
                   {posterDetail.poster && (
                     <div className="detail-backdrop" style={{ backgroundImage: `url(${posterDetail.poster})` }} aria-hidden="true" />
                   )}
-                  {posterDetail.poster && <img src={posterDetail.poster} alt={posterDetail.title} className="detail-poster" />}
+                  {posterDetail.poster && (
+                    <img src={posterDetail.poster} alt={posterDetail.title} className="detail-poster" />
+                  )}
                   <div className="detail-info">
                     <h3>{posterDetail.title}</h3>
+                    {posterDetail.originalTitle && posterDetail.originalTitle !== posterDetail.title && (
+                      <p className="detail-original-title">{posterDetail.originalTitle}</p>
+                    )}
                     {posterDetail.year && <p className="muted">{posterDetail.year}</p>}
                     <MovieMetadata detail={posterDetail} onSelect={filterByMetadata} />
                     {posterDetail.description && <p className="detail-desc">{posterDetail.description}</p>}
@@ -1061,18 +1071,17 @@ export function HomePage() {
                           ▶ Xem phim
                         </button>
                         {posterDetail.episodes.length > 1 && (
-                          <div className="episode-list" aria-label="Chọn tập">
-                            {posterDetail.episodes.map((episode, episodeIndex) => (
-                              <button
-                                key={`${episode.url}-${episodeIndex}`}
-                                className="btn btn-secondary"
-                                type="button"
-                                onClick={() => navigate(`/xem/${encodeURIComponent(posterDetail.id)}?tap=${episodeIndex}`)}
-                              >
-                                {episode.name || `Tập ${episodeIndex + 1}`}
-                              </button>
-                            ))}
-                          </div>
+                          <EpisodePicker
+                            episodes={posterDetail.episodes}
+                            onPick={(episode) => {
+                              const episodeIndex = posterDetail.episodes.findIndex(
+                                (candidate) => candidate.url === episode.url,
+                              );
+                              if (episodeIndex >= 0) {
+                                navigate(`/xem/${encodeURIComponent(posterDetail.id)}?tap=${episodeIndex}`);
+                              }
+                            }}
+                          />
                         )}
                       </div>
                     )}

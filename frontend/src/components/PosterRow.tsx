@@ -39,7 +39,13 @@ export function PosterRow({ title, items, busyId, ranked = false, onPick }: Prop
         </button>
         <div className="row-track" ref={trackRef}>
           {items.map((m, idx) => (
-            <button key={m.id} className="poster" onClick={() => onPick(m)} disabled={!!busyId} title={m.title}>
+            <button
+              key={m.id}
+              className="poster"
+              onClick={() => onPick(m)}
+              disabled={!!busyId}
+              title={m.title}
+            >
               {m.poster && <img src={m.poster} alt="" loading="lazy" />}
               {ranked && <span className={`rank-badge ${idx < 3 ? 'top' : ''}`}>#{idx + 1}</span>}
               {m.currentEpisode && <span className="ep-badge">{m.currentEpisode}</span>}

@@ -255,9 +255,10 @@ public class SmartMovieSearch {
         List<MovieSummary> ranked = new ArrayList<>(merged.values());
         Map<String, Double> scores = new HashMap<>();
         for (MovieSummary m : ranked) {
-            String nt = normalize(m.title());
             // Chấm theo cả câu gốc lẫn phần lõi (đã bỏ "tập 5", "vietsub", năm...) — lấy điểm cao hơn
-            scores.put(m.id(), Math.max(score(nq, nt), core.isEmpty() ? 0 : score(core, nt)));
+            scores.put(m.id(), Math.max(
+                    scoreTitle(nq, m),
+                    core.isEmpty() ? 0 : scoreTitle(core, m)));
         }
         // Sắp xếp ổn định: điểm cao lên trước, cùng điểm giữ thứ tự gốc của nguồn
         List<MovieSummary> sorted = new ArrayList<>(ranked);
@@ -283,7 +284,7 @@ public class SmartMovieSearch {
                 if (merged.containsKey(m.id())) {
                     continue;
                 }
-                double s = score(nq, normalize(m.title()));
+                double s = scoreTitle(nq, m);
                 if (s >= FUZZY_MIN_SCORE) {
                     candidates.add(Map.entry(m, s));
                 }
@@ -294,6 +295,10 @@ public class SmartMovieSearch {
             MovieSummary m = candidates.get(i).getKey();
             merged.putIfAbsent(m.id(), m);
         }
+    }
+
+    private static double scoreTitle(String query, MovieSummary movie) {
+        return Math.max(score(query, normalize(movie.title())), score(query, normalize(movie.originalTitle())));
     }
 
     /** Các biến thể từ khoá, theo thứ tự ưu tiên, không trùng nhau. */

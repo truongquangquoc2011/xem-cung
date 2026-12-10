@@ -9,14 +9,19 @@ public final class MovieModels {
     }
 
     public record MovieSummary(String id, String title, String year, String poster,
-                               String currentEpisode, String quality, String backdrop) {
+                               String currentEpisode, String quality, String backdrop, String originalTitle) {
         public MovieSummary(String id, String title, String year, String poster) {
-            this(id, title, year, poster, "", "", poster);
+            this(id, title, year, poster, "", "", poster, "");
         }
 
         public MovieSummary(String id, String title, String year, String poster,
                             String currentEpisode, String quality) {
-            this(id, title, year, poster, currentEpisode, quality, poster);
+            this(id, title, year, poster, currentEpisode, quality, poster, "");
+        }
+
+        public MovieSummary(String id, String title, String year, String poster,
+                            String currentEpisode, String quality, String backdrop) {
+            this(id, title, year, poster, currentEpisode, quality, backdrop, "");
         }
     }
 

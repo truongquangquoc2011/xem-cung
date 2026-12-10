@@ -274,6 +274,7 @@ public class CustomMovieProvider implements MovieProvider {
                 continue;
             }
             String title = text(item.path("name"));
+            String originalTitle = firstText(item, "origin_name", "original_name");
             String year = extractYear(item);
             String poster = resolveImage(item, pathImage, isPhimApi);
             String backdrop = resolveBackdrop(item, pathImage, poster, isPhimApi);
@@ -282,7 +283,7 @@ public class CustomMovieProvider implements MovieProvider {
                     ? text(item.path("lang"))
                     : text(item.path("language"));
             String badge = !quality.isEmpty() && !lang.isEmpty() ? (quality + " · " + lang) : (!quality.isEmpty() ? quality : lang);
-            items.add(new MovieSummary(slug, title, year, poster, currentEp, badge, backdrop));
+            items.add(new MovieSummary(slug, title, year, poster, currentEp, badge, backdrop, originalTitle));
         }
 
         // Nếu chọn "month" (Hot tháng), ưu tiên các phim phát hành năm mới nhất lên đầu

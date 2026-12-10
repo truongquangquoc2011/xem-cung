@@ -1585,6 +1585,14 @@ input:disabled {
   line-height: 1.15;
 }
 
+.detail-original-title {
+  margin-top: -8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.4;
+}
+
 .detail-info h4 {
   font-family: var(--font-display);
   font-size: 13px;
