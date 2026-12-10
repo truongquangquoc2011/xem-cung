@@ -1,5 +1,6 @@
 /** Kiểu tối thiểu cho YouTube IFrame API (tránh phải cài @types/youtube). */
 export interface YTPlayer {
+  loadVideoById(videoId: string): void;
   playVideo(): void;
   pauseVideo(): void;
   seekTo(seconds: number, allowSeekAhead: boolean): void;

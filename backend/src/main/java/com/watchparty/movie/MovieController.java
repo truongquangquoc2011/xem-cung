@@ -55,6 +55,7 @@ public class MovieController {
     private final AniSkipService aniSkipService;
     private final YouTubeAiMovieService youTubeAiMovieService;
     private final SmartMovieSearch smartSearch;
+    private final PersonImageService personImageService;
     private final String hlsProxyUrl;
     private final RestClient proxyHttp;
     private final ObjectMapper mapper = new ObjectMapper();
@@ -72,11 +73,13 @@ public class MovieController {
 
     public MovieController(MovieProvider provider, AniSkipService aniSkipService,
                            YouTubeAiMovieService youTubeAiMovieService, SmartMovieSearch smartSearch,
+                           PersonImageService personImageService,
                            @Value("${app.hls-proxy-url:}") String hlsProxyUrl) {
         this.provider = provider;
         this.aniSkipService = aniSkipService;
         this.youTubeAiMovieService = youTubeAiMovieService;
         this.smartSearch = smartSearch;
+        this.personImageService = personImageService;
         this.hlsProxyUrl = hlsProxyUrl == null ? "" : hlsProxyUrl.strip().replaceAll("/+$", "");
         HttpClient httpClient = HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_2)
@@ -92,17 +95,41 @@ public class MovieController {
                 .build();
     }
 
+    @GetMapping("/person-image")
+    public PersonImageService.PersonImage personImage(@RequestParam String name) {
+        if (name == null || name.isBlank() || name.length() > 100) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Tên không hợp lệ");
+        }
+        return personImageService.findImage(name);
+    }
+
     @GetMapping
     public MoviePage search(
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "") String category,
             @RequestParam(defaultValue = "") String period,
+            @RequestParam(defaultValue = "") String country,
+            @RequestParam(defaultValue = "") String actor,
+            @RequestParam(defaultValue = "") String director,
+            @RequestParam(defaultValue = "") String tag,
             @RequestParam(defaultValue = "1") int page) {
         String cleanQ = q == null ? "" : q.strip();
         String cleanCat = category == null ? "" : category.strip().toLowerCase();
+        String cleanCountry = country == null ? "" : country.strip().toLowerCase();
+
+        if (!actor.strip().isEmpty()) {
+            return smartSearch.searchByMetadata("actor", actor.strip(), page);
+        }
+        if (!director.strip().isEmpty()) {
+            return smartSearch.searchByMetadata("director", director.strip(), page);
+        }
+        if (!tag.strip().isEmpty()) {
+            return smartSearch.searchByMetadata("tag", tag.strip(), page);
+        }
 
         // Khi bấm tag Phim AI (không có từ khoá): gộp Nguồn C (phim-ai) + Phim AI trên YouTube
-        if ("phim-ai".equals(cleanCat) && cleanQ.isEmpty()) {
+        if ("phim-ai".equals(cleanCat) && cleanQ.isEmpty() && cleanCountry.isEmpty()) {
             if (page == 1) {
                 List<MovieSummary> combined = new ArrayList<>();
                 try {
@@ -117,7 +144,7 @@ public class MovieController {
         }
 
         // Tìm kiếm thông minh: không dấu, bỏ từ nhiễu, gần đúng, xếp hạng + cache ngắn hạn
-        return smartSearch.search(cleanQ, cleanCat, period, page);
+        return smartSearch.search(cleanQ, cleanCat, period, page, cleanCountry);
     }
 
     /** Tìm kiếm video trực tiếp trên YouTube (dùng cho tab YouTube trong phòng). */

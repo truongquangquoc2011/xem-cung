@@ -103,6 +103,13 @@ export interface MovieDetail {
   year?: string;
   poster?: string;
   episodes: Episode[];
+  duration?: string;
+  countries?: string[];
+  genres?: string[];
+  tags?: string[];
+  directors?: string[];
+  actors?: string[];
+  trailerUrl?: string;
 }
 
 export interface SkipSegment {

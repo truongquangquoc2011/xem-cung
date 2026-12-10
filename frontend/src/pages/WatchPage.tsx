@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
+import { MovieMetadata } from '../components/MovieMetadata';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { groupEpisodes, nextEpisode } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
@@ -295,11 +296,19 @@ export function WatchPage() {
             </span>
             <h1>{detail.title}</h1>
             {meta && <p className="watch-meta">{meta}</p>}
+            <MovieMetadata
+              detail={detail}
+              onSelect={(kind, value) => {
+                if (kind === 'country') {
+                  navigate(`/movies?q=${encodeURIComponent(value)}`);
+                } else if (kind === 'genre') {
+                  navigate(`/movies?q=${encodeURIComponent(value)}`);
+                } else {
+                  navigate(`/movies?${kind}=${encodeURIComponent(value)}`);
+                }
+              }}
+            />
             {detail.description && <p className="watch-desc">{detail.description}</p>}
-            <p className="watch-tip muted small">
-              💡 Muốn xem cùng bạn bè? Bấm <strong>Mời bạn xem cùng</strong> — phòng sẽ mở tiếp đúng đoạn bạn đang xem và
-              link mời được chép sẵn.
-            </p>
           </section>
         )}
 

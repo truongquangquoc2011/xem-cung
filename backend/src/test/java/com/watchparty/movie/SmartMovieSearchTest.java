@@ -3,6 +3,7 @@ package com.watchparty.movie;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -84,5 +85,86 @@ class SmartMovieSearchTest {
         MoviePage r = s.search("Naruto tập 5 vietsub", "", "", 1);
         assertEquals("a", r.items().get(0).id(), "Tên trùng khớp phải lên đầu");
         assertEquals(2, r.items().size());
+    }
+
+    @Test
+    void timTheoTenDienVienKhiKhongTimThayTenPhim() {
+        MovieProvider fake = new MovieProvider() {
+            @Override
+            public MoviePage search(String query, int page) {
+                if (query.isEmpty()) {
+                    return new MoviePage(List.of(new MovieSummary("movie-1", "Phim A", "", "")), page, 1);
+                }
+                return new MoviePage(List.of(), page, 1);
+            }
+
+            @Override
+            public MovieDetail detail(String id) {
+                return new MovieDetail(
+                        id, "Phim A", "", "", "", "", List.of(), "", List.of(), List.of(),
+                        List.of(), List.of(), List.of("Lee Hyun-wook"));
+            }
+        };
+        SmartMovieSearch search = new SmartMovieSearch(fake);
+
+        MoviePage result = search.search("Lee Hyun-wook", "", "", 1);
+
+        assertEquals(List.of("movie-1"), result.items().stream().map(MovieSummary::id).toList());
+    }
+
+    @Test
+    void metadataDienVienKhongChuanHoaDuocKhongDuocTinhLaKhop() {
+        MovieProvider fake = new MovieProvider() {
+            @Override
+            public MoviePage search(String query, int page) {
+                if (query.isEmpty()) {
+                    return new MoviePage(
+                            List.of(new MovieSummary("movie-blank", "Phim không có diễn viên", "", "")), page, 1);
+                }
+                return new MoviePage(List.of(), page, 1);
+            }
+
+            @Override
+            public MovieDetail detail(String id) {
+                return new MovieDetail(
+                        id, "Phim không có diễn viên", "", "", "", "", List.of(), "", List.of(), List.of(),
+                        List.of(), List.of(), List.of("", "张晔", "赵梓涵"));
+            }
+        };
+        SmartMovieSearch search = new SmartMovieSearch(fake);
+
+        MoviePage result = search.searchByMetadata("actor", "Apasiri Nitibhon", 1);
+
+        assertTrue(result.items().isEmpty());
+    }
+
+    @Test
+    void countryDuocChuyenTiepVaDuocTinhTrongCacheKey() {
+        List<String> countries = new ArrayList<>();
+        MovieProvider fake = new MovieProvider() {
+            @Override
+            public MoviePage search(String query, int page) {
+                return new MoviePage(List.of(), page, 1);
+            }
+
+            @Override
+            public MoviePage search(String query, String category, String period, int page, String country) {
+                countries.add(country);
+                return new MoviePage(List.of(new MovieSummary(country, country, "", "")), page, 1);
+            }
+
+            @Override
+            public MovieDetail detail(String id) {
+                return null;
+            }
+        };
+        SmartMovieSearch search = new SmartMovieSearch(fake);
+
+        MoviePage korean = search.search("", "", "", 1, "han-quoc");
+        MoviePage japanese = search.search("", "", "", 1, "nhat-ban");
+
+        assertEquals(List.of("han-quoc", "nhat-ban"), countries);
+        assertEquals("han-quoc", korean.items().get(0).id());
+        assertEquals("nhat-ban", japanese.items().get(0).id());
     }
 }

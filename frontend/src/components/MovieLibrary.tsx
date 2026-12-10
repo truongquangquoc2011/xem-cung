@@ -4,6 +4,8 @@ import { HOT_PERIODS, MOVIE_CATEGORIES, type HotPeriod } from '../constants/movi
 import type { MovieDetail, MoviePage, VideoSource } from '../types';
 import { toVideoSource } from '../utils';
 import { EpisodePicker } from './EpisodePicker';
+import { MovieMetadata } from './MovieMetadata';
+import { MovieTrailerButton } from './MovieTrailerButton';
 
 /** Chờ người dùng ngừng gõ bao lâu (ms) rồi mới tìm. */
 const SEARCH_DEBOUNCE_MS = 400;
@@ -162,8 +164,8 @@ export function MovieLibrary({
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm phim (có dấu hay không đều được)…"
-                aria-label="Tìm tên phim"
+                placeholder="Tìm phim hoặc diễn viên (có dấu hay không đều được)…"
+                aria-label="Tìm phim hoặc diễn viên"
                 maxLength={80}
                 autoFocus
               />
@@ -233,7 +235,9 @@ export function MovieLibrary({
               <div className="detail-info">
                 <h3>{detail.title}</h3>
                 {detail.year && <p className="muted">{detail.year}</p>}
+                <MovieMetadata detail={detail} />
                 {detail.description && <p className="detail-desc">{detail.description}</p>}
+                <MovieTrailerButton trailerUrl={detail.trailerUrl} movieTitle={detail.title} />
                 <EpisodePicker
                   key={detail.id}
                   episodes={detail.episodes}

@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { DesktopUpdateBanner } from './components/DesktopUpdateBanner';
 import { HomePage } from './pages/HomePage';
+import { MovieBrowsePage } from './pages/MovieBrowsePage';
 import { RoomPage } from './pages/RoomPage';
 import { WatchPage } from './pages/WatchPage';
 import './styles.css';
@@ -12,6 +13,7 @@ createRoot(document.getElementById('root')!).render(
     <DesktopUpdateBanner />
     <Routes>
       <Route path="/" element={<HomePage />} />
+      <Route path="/movies" element={<MovieBrowsePage />} />
       <Route path="/room/:roomId" element={<RoomPage />} />
       <Route path="/xem/:movieId" element={<WatchPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />

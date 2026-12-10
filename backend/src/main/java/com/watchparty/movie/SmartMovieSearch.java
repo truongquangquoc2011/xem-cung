@@ -69,18 +69,29 @@ public class SmartMovieSearch {
     // ------------------------------------------------------------------ API
 
     public MoviePage search(String rawQuery, String category, String period, int page) {
+        return search(rawQuery, category, period, page, "");
+    }
+
+    public MoviePage search(String rawQuery, String category, String period, int page, String country) {
         String query = cleanQuery(rawQuery);
         String cat = category == null ? "" : category.strip().toLowerCase(Locale.ROOT);
         String per = period == null ? "" : period.strip().toLowerCase(Locale.ROOT);
+        String selectedCountry = country == null ? "" : country.strip().toLowerCase(Locale.ROOT);
         int p = Math.max(1, Math.min(page, 500));
 
-        String key = query.toLowerCase(Locale.ROOT) + "|" + cat + "|" + per + "|" + p;
+        String key = query.toLowerCase(Locale.ROOT) + "|" + cat + "|" + per + "|" + selectedCountry + "|" + p;
         MoviePage cached = get(pageCache, key);
         if (cached != null) {
             return cached;
         }
 
-        MoviePage result = query.isEmpty() ? provider.search("", cat, per, p) : smartSearch(query, cat, per, p);
+        MoviePage result = query.isEmpty()
+                ? provider.search("", cat, per, p, selectedCountry)
+                : smartSearch(query, cat, per, p, selectedCountry);
+        if (!query.isEmpty() && result.items().isEmpty() && p == 1
+                && cat.isEmpty() && per.isEmpty() && selectedCountry.isEmpty()) {
+            result = searchByMetadata("actor", query, p);
+        }
         index(result.items());
         put(pageCache, key, result, LIST_TTL_MS);
         return result;
@@ -94,6 +105,89 @@ public class SmartMovieSearch {
         MovieDetail d = provider.detail(id);
         put(detailCache, id, d, DETAIL_TTL_MS);
         return d;
+    }
+
+    /** Tìm theo metadata đạo diễn, diễn viên hoặc thẻ từ khóa bằng cách quét chi tiết phim gần nhất. */
+    public MoviePage searchByMetadata(String kind, String value, int page) {
+        String normalizedKind = kind == null ? "" : kind.strip().toLowerCase(Locale.ROOT);
+        String query = value == null ? "" : value.strip();
+        if (query.isEmpty()) {
+            return new MoviePage(List.of(), 1, 1);
+        }
+        int p = Math.max(1, Math.min(page, 500));
+        String key = "metadata|" + normalizedKind + "|" + normalize(query) + "|" + p;
+        MoviePage cached = get(pageCache, key);
+        if (cached != null) {
+            return cached;
+        }
+
+        LinkedHashMap<String, MovieSummary> matches = new LinkedHashMap<>();
+        String nq = normalize(query);
+
+        synchronized (titleIndex) {
+            for (MovieSummary summary : titleIndex.values()) {
+                MovieDetail detail = get(detailCache, summary.id());
+                if (detail == null || !metadataMatches(detail, normalizedKind, nq)) {
+                    continue;
+                }
+                matches.putIfAbsent(summary.id(), summary);
+            }
+        }
+
+        if (p == 1) {
+            for (int candidatePage = 1; candidatePage <= 3 && matches.size() < 24; candidatePage++) {
+                try {
+                    MoviePage catalog = provider.search("", "", "", candidatePage, "");
+                    for (MovieSummary summary : catalog.items()) {
+                        if (matches.containsKey(summary.id())) {
+                            continue;
+                        }
+                        try {
+                            MovieDetail detail = detail(summary.id());
+                            if (metadataMatches(detail, normalizedKind, nq)) {
+                                matches.putIfAbsent(summary.id(), summary);
+                            }
+                        } catch (Exception ignored) {
+                            log.debug("Không đọc được metadata phim {}", summary.id());
+                        }
+                    }
+                    if (catalog.totalPages() <= candidatePage) {
+                        break;
+                    }
+                } catch (RestClientException e) {
+                    log.debug("Không quét được danh mục metadata: {}", e.getMessage());
+                    break;
+                }
+            }
+        }
+
+        index(new ArrayList<>(matches.values()));
+        MoviePage result = new MoviePage(new ArrayList<>(matches.values()), p, 1);
+        put(pageCache, key, result, LIST_TTL_MS);
+        return result;
+    }
+
+    private boolean metadataMatches(MovieDetail detail, String kind, String normalizedQuery) {
+        List<String> values;
+        switch (kind) {
+            case "director" -> values = detail.directors();
+            case "actor" -> values = detail.actors();
+            case "tag" -> values = detail.tags();
+            default -> values = detail.genres();
+        }
+        if (values == null) {
+            return false;
+        }
+        for (String value : values) {
+            String nv = normalize(value);
+            if (nv.length() < 3 || normalizedQuery.length() < 3) {
+                continue;
+            }
+            if (nv.contains(normalizedQuery) || normalizedQuery.contains(nv)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Ghi nhận thêm phim vào chỉ mục (vd. danh sách lấy từ nguồn khác). */
@@ -112,7 +206,7 @@ public class SmartMovieSearch {
 
     // ------------------------------------------------------------- Tìm kiếm
 
-    private MoviePage smartSearch(String query, String cat, String per, int page) {
+    private MoviePage smartSearch(String query, String cat, String per, int page, String country) {
         LinkedHashMap<String, MovieSummary> merged = new LinkedHashMap<>();
         int totalPages = 1;
         RestClientException firstError = null;
@@ -132,7 +226,7 @@ public class SmartMovieSearch {
             }
             calls++;
             try {
-                MoviePage r = provider.search(variant, cat, per, page);
+                MoviePage r = provider.search(variant, cat, per, page, country);
                 if (calls == 1) {
                     totalPages = Math.max(1, r.totalPages());
                 }

@@ -34,7 +34,8 @@ public class CustomMovieProvider implements MovieProvider {
 
     private static final Pattern SAFE_SLUG = Pattern.compile("[A-Za-z0-9._-]+");
     private static final Pattern HTML_TAG = Pattern.compile("<[^>]+>");
-    private static final Set<String> LIST_SLUGS = Set.of("phim-le", "phim-bo", "hoat-hinh", "tv-shows", "phim-dang-chieu");
+    private static final Set<String> LIST_SLUGS = Set.of(
+            "phim-le", "phim-bo", "phim-chieu-rap", "hoat-hinh", "tv-shows", "phim-dang-chieu");
     private static final Set<String> COUNTRY_SLUGS = Set.of("han-quoc", "trung-quoc", "nhat-ban", "au-my", "thai-lan", "viet-nam", "dai-loan", "hong-kong");
     /** Nhận diện link embed Nguồn C dạng https://embed1.streamc.xyz/embed.php?hash={hash} */
     private static final Pattern NGUONC_EMBED = Pattern.compile("^https?://([A-Za-z0-9.-]+\\.streamc\\.xyz)/embed\\.php\\?hash=([A-Za-z0-9-]+).*$");
@@ -70,10 +71,19 @@ public class CustomMovieProvider implements MovieProvider {
 
     @Override
     public MoviePage search(String query, String category, String period, int page) {
+        return search(query, category, period, page, "");
+    }
+
+    @Override
+    public MoviePage search(String query, String category, String period, int page, String country) {
         int p = Math.max(1, page);
         String q = query == null ? "" : query.strip();
         String cat = category == null ? "" : category.strip().toLowerCase();
         String per = period == null ? "" : period.strip().toLowerCase();
+        String selectedCountry = country == null ? "" : country.strip().toLowerCase();
+        if (!selectedCountry.isEmpty() && !COUNTRY_SLUGS.contains(selectedCountry)) {
+            throw new IllegalArgumentException("Quốc gia phim không hợp lệ");
+        }
 
         // Chế độ Hot theo thời gian (today / week / month) khi chưa nhập từ khoá tìm kiếm
         if (q.isEmpty() && cat.isEmpty() && !per.isEmpty() && !isPhimApi) {
@@ -92,24 +102,48 @@ public class CustomMovieProvider implements MovieProvider {
         if (isNguonC) {
             if (!q.isEmpty()) {
                 root = http.get()
-                        .uri(b -> b.path("/films/search")
-                                .queryParam("keyword", q)
-                                .queryParam("page", targetPage)
-                                .build())
+                        .uri(b -> {
+                            var builder = b.path("/films/search")
+                                    .queryParam("keyword", q)
+                                    .queryParam("page", targetPage);
+                            if (!selectedCountry.isEmpty()) {
+                                builder.queryParam("country", selectedCountry);
+                            }
+                            return builder.build();
+                        })
                         .retrieve()
                         .body(JsonNode.class);
             } else {
-                String path = resolveNguonCPath(cat);
+                String path = resolveNguonCPath(cat.isEmpty() ? selectedCountry : cat);
                 root = http.get()
-                        .uri(b -> b.path(path).queryParam("page", targetPage).build())
+                        .uri(b -> {
+                            var builder = b.path(path).queryParam("page", targetPage);
+                            if (!selectedCountry.isEmpty() && !cat.isEmpty()) {
+                                builder.queryParam("country", selectedCountry);
+                            }
+                            return builder.build();
+                        })
                         .retrieve()
                         .body(JsonNode.class);
             }
         } else if (isPhimApi) {
             if (!q.isEmpty()) {
                 root = http.get()
-                        .uri(b -> b.path("/v1/api/tim-kiem")
-                                .queryParam("keyword", q)
+                        .uri(b -> {
+                            var builder = b.path("/v1/api/tim-kiem")
+                                    .queryParam("keyword", q)
+                                    .queryParam("page", targetPage)
+                                    .queryParam("limit", 24);
+                            if (!selectedCountry.isEmpty()) {
+                                builder.queryParam("country", selectedCountry);
+                            }
+                            return builder.build();
+                        })
+                        .retrieve()
+                        .body(JsonNode.class);
+            } else if (!selectedCountry.isEmpty() && cat.isEmpty()) {
+                root = http.get()
+                        .uri(b -> b.path("/v1/api/quoc-gia/" + selectedCountry)
                                 .queryParam("page", targetPage)
                                 .queryParam("limit", 24)
                                 .build())
@@ -169,6 +203,9 @@ public class CustomMovieProvider implements MovieProvider {
                             if (path.startsWith("/v1/api/")) {
                                 builder.queryParam("limit", 24);
                             }
+                            if (!selectedCountry.isEmpty()) {
+                                builder.queryParam("country", selectedCountry);
+                            }
                             return builder.build();
                         })
                         .retrieve()
@@ -177,17 +214,28 @@ public class CustomMovieProvider implements MovieProvider {
         } else {
             if (!q.isEmpty()) {
                 root = http.get()
-                        .uri(b -> b.path("/tim-kiem")
-                                .queryParam("keyword", q)
-                                .queryParam("page", targetPage)
-                                .queryParam("limit", 24)
-                                .build())
+                        .uri(b -> {
+                            var builder = b.path("/tim-kiem")
+                                    .queryParam("keyword", q)
+                                    .queryParam("page", targetPage)
+                                    .queryParam("limit", 24);
+                            if (!selectedCountry.isEmpty()) {
+                                builder.queryParam("country", selectedCountry);
+                            }
+                            return builder.build();
+                        })
                         .retrieve()
                         .body(JsonNode.class);
             } else {
-                String path = resolveVsmovPath(cat);
+                String path = resolveVsmovPath(cat.isEmpty() ? selectedCountry : cat);
                 root = http.get()
-                        .uri(b -> b.path(path).queryParam("page", targetPage).build())
+                        .uri(b -> {
+                            var builder = b.path(path).queryParam("page", targetPage);
+                            if (!selectedCountry.isEmpty() && !cat.isEmpty()) {
+                                builder.queryParam("country", selectedCountry);
+                            }
+                            return builder.build();
+                        })
                         .retrieve()
                         .body(JsonNode.class);
             }
@@ -387,7 +435,21 @@ public class CustomMovieProvider implements MovieProvider {
             }
         }
 
-        return new MovieDetail(id, title, originalTitle, description, year, poster, episodes);
+        return new MovieDetail(
+                id,
+                title,
+                originalTitle,
+                description,
+                year,
+                poster,
+                episodes,
+                firstText(movie, "time", "duration", "runtime"),
+                firstTextList(movie, "country", "countries"),
+                firstTextList(movie, "category", "categories", "genre", "genres"),
+                firstTextList(movie, "tag", "tags", "keyword", "keywords"),
+                firstTextList(movie, "director", "directors"),
+                firstTextList(movie, "actor", "actors", "cast"),
+                firstText(movie, "trailer_url", "trailerUrl", "trailer"));
     }
 
     /**
@@ -502,5 +564,60 @@ public class CustomMovieProvider implements MovieProvider {
             return "";
         }
         return node.asText("").strip();
+    }
+
+    private static String firstText(JsonNode node, String... fields) {
+        for (String field : fields) {
+            String value = text(node.path(field));
+            if (!value.isEmpty()) {
+                return value;
+            }
+        }
+        return "";
+    }
+
+    private static List<String> firstTextList(JsonNode node, String... fields) {
+        for (String field : fields) {
+            List<String> values = textList(node.path(field));
+            if (!values.isEmpty()) {
+                return values;
+            }
+        }
+        return List.of();
+    }
+
+    private static List<String> textList(JsonNode node) {
+        if (node == null || node.isMissingNode() || node.isNull()) {
+            return List.of();
+        }
+        if (node.isArray()) {
+            List<String> values = new ArrayList<>();
+            for (JsonNode item : node) {
+                String value = item.isObject()
+                        ? firstText(item, "name", "title", "value")
+                        : text(item);
+                if (!value.isEmpty() && !values.contains(value)) {
+                    values.add(value);
+                }
+            }
+            return List.copyOf(values);
+        }
+        if (node.isObject()) {
+            String value = firstText(node, "name", "title", "value");
+            if (!value.isEmpty()) {
+                return List.of(value);
+            }
+            List<String> values = new ArrayList<>();
+            node.elements().forEachRemaining(child -> {
+                for (String item : textList(child)) {
+                    if (!values.contains(item)) {
+                        values.add(item);
+                    }
+                }
+            });
+            return List.copyOf(values);
+        }
+        String value = text(node);
+        return value.isEmpty() ? List.of() : List.of(value);
     }
 }

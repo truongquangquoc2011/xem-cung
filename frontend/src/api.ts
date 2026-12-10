@@ -69,12 +69,31 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pin }),
     }),
-  searchMovies: (q: string, page = 1, category = '', period = '', signal?: AbortSignal) => {
+  searchMovies: (
+    q: string,
+    page = 1,
+    category = '',
+    period = '',
+    signal?: AbortSignal,
+    country = '',
+    actor = '',
+    director = '',
+    tag = '',
+  ) => {
     const params = new URLSearchParams({ q, page: String(page) });
     if (category) params.set('category', category);
     if (period) params.set('period', period);
+    if (country) params.set('country', country);
+    if (actor) params.set('actor', actor);
+    if (director) params.set('director', director);
+    if (tag) params.set('tag', tag);
     return request<MoviePage>(`/api/movies?${params.toString()}`, { signal });
   },
+  personImage: (name: string, signal?: AbortSignal) =>
+    request<{ imageUrl: string; sourceUrl: string }>(
+      `/api/movies/person-image?name=${encodeURIComponent(name)}`,
+      { signal },
+    ),
   searchYouTube: (q: string) =>
     request<MoviePage>(`/api/movies/youtube?q=${encodeURIComponent(q)}`),
   searchAi: (q = '') =>

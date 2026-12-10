@@ -255,9 +255,11 @@ export function usePlaybackSync({ state, serverNow, control }: Options) {
   );
 
   /** Gọi khi đổi nguồn video (trình phát cũ bị huỷ). */
-  const resetPlayer = useCallback(() => {
-    handleRef.current = null;
+  const resetPlayer = useCallback((keepHandle = false) => {
+    if (!keepHandle) handleRef.current = null;
     synced.current = false;
+    appliedAt.current = 0;
+    localActionAt.current = 0;
     playAttemptAt.current = 0;
     lastSeekAt.current = 0;
     updateNeedsGesture(false);

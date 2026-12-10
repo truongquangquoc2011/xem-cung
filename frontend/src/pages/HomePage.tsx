@@ -4,20 +4,82 @@ import { api } from '../api';
 import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
+import { MovieMetadata } from '../components/MovieMetadata';
+import { MovieTrailerButton } from '../components/MovieTrailerButton';
+import { EMPTY_MOVIE_FILTERS, type MovieFilters } from '../components/MovieFilterDrawer';
 import { PosterRow } from '../components/PosterRow';
+import { QuickFilter } from '../components/QuickFilter';
 import { listProgress, removeProgress, type WatchProgress } from '../progress';
-import { HOT_PERIODS, MOVIE_CATEGORIES, type HotPeriod } from '../constants/movies';
-import type { MovieDetail, MoviePage, MovieSummary, RoomSummary, VideoSource } from '../types';
+import {
+  COUNTRY_CATEGORY_SLUGS,
+  HOT_PERIODS,
+  MOVIE_CATEGORIES,
+  MOVIE_COUNTRIES,
+  MOVIE_GENRES,
+  type HotPeriod,
+} from '../constants/movies';
+import type { MovieDetail, MovieSummary, RoomSummary, VideoSource } from '../types';
 import { loadName, saveName, toVideoSource } from '../utils';
+
+function pickRandomMovies(movies: MovieSummary[], count: number): MovieSummary[] {
+  const shuffled = [...movies];
+  for (let index = shuffled.length - 1; index > 0; index--) {
+    const swapIndex = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[swapIndex]] = [shuffled[swapIndex], shuffled[index]];
+  }
+  return shuffled.slice(0, count);
+}
+
+function pickNewestMovie(movies: MovieSummary[]): MovieSummary | undefined {
+  const moviesWithYear = movies
+    .map((movie) => ({ movie, year: Number(movie.year?.match(/\d{4}/)?.[0]) }))
+    .filter(({ year }) => Number.isFinite(year));
+  if (moviesWithYear.length === 0) return pickRandomMovies(movies, 1)[0];
+
+  const newestYear = Math.max(...moviesWithYear.map(({ year }) => year));
+  const newestMovies = moviesWithYear
+    .filter(({ year }) => year === newestYear)
+    .map(({ movie }) => movie);
+  return pickRandomMovies(newestMovies, 1)[0];
+}
+
+function takeUniqueMovies(
+  movies: MovieSummary[],
+  seenIds: Set<string>,
+  count = 12,
+): MovieSummary[] {
+  const unique: MovieSummary[] = [];
+  for (const movie of movies) {
+    if (seenIds.has(movie.id)) continue;
+    seenIds.add(movie.id);
+    unique.push(movie);
+    if (unique.length === count) break;
+  }
+  return unique;
+}
+
+function hasAudioLabel(movie: MovieSummary, label: string): boolean {
+  return (movie.quality ?? '').toLocaleLowerCase('vi').includes(label.toLocaleLowerCase('vi'));
+}
+
+interface HomeCategoryFeeds {
+  newMovies: MovieSummary[];
+  moreMovies: MovieSummary[];
+  newSeries: MovieSummary[];
+  moreSeries: MovieSummary[];
+}
 
 export function HomePage() {
   const navigate = useNavigate();
   const nameRef = useRef<HTMLInputElement>(null);
+  const navSearchInputRef = useRef<HTMLInputElement>(null);
+  const navSearchControlRef = useRef<HTMLDivElement>(null);
   const [name, setName] = useState(loadName());
   const [code, setCode] = useState('');
+  const [navSearchOpen, setNavSearchOpen] = useState(false);
   const [roomTitleInput, setRoomTitleInput] = useState('');
   const [roomPinInput, setRoomPinInput] = useState('');
-  const [rooms, setRooms] = useState<RoomSummary[]>([]);
+  const [createRoomOpen, setCreateRoomOpen] = useState(false);
   const [pinModalRoom, setPinModalRoom] = useState<RoomSummary | null>(null);
   const [joinPinInput, setJoinPinInput] = useState('');
   const [joinPinError, setJoinPinError] = useState<string | null>(null);
@@ -25,6 +87,13 @@ export function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [popular, setPopular] = useState<MovieSummary[]>([]);
   const [more, setMore] = useState<MovieSummary[]>([]);
+  const [categoryFeeds, setCategoryFeeds] = useState<HomeCategoryFeeds>({
+    newMovies: [],
+    moreMovies: [],
+    newSeries: [],
+    moreSeries: [],
+  });
+  const [categoryFeedsLoaded, setCategoryFeedsLoaded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [continueItems, setContinueItems] = useState<WatchProgress[]>(() => listProgress());
 
@@ -36,30 +105,20 @@ export function HomePage() {
       return '';
     }
   });
-  const [submittedQuery, setSubmittedQuery] = useState(() => {
-    try {
-      return (sessionStorage.getItem('xemcung.home.query') ?? '').trim();
-    } catch {
-      return '';
-    }
-  });
-  const [selectedCategory, setSelectedCategory] = useState('');
-  const [browsePage, setBrowsePage] = useState(1);
-  const [browseData, setBrowseData] = useState<MoviePage | null>(null);
-  const [browseLoading, setBrowseLoading] = useState(false);
-
   // Phim hot theo thời gian (today / week / month)
   const [hotPeriod, setHotPeriod] = useState<HotPeriod>('today');
   const [hotItems, setHotItems] = useState<MovieSummary[]>([]);
   const [hotLoading, setHotLoading] = useState(false);
+  const [posterDetail, setPosterDetail] = useState<MovieDetail | null>(null);
+  const [posterDetailLoading, setPosterDetailLoading] = useState(false);
 
   // Chọn tập cho phim nhiều tập trước khi tạo phòng
   const [pickedDetail, setPickedDetail] = useState<MovieDetail | null>(null);
 
-  // Hero carousel ưu tiên phim Việt Nam & Anime nổi bật
+  // Hero carousel lấy phim mới từ nhiều quốc gia
   interface HeroSlide {
     movie: MovieSummary;
-    tag: 'viet-nam' | 'hoat-hinh';
+    country: string;
     tagLabel: string;
   }
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
@@ -67,35 +126,84 @@ export function HomePage() {
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroDetails, setHeroDetails] = useState<Record<string, MovieDetail>>({});
 
-  const refreshRooms = () => {
-    // Tab đang ẩn thì không gọi (đỡ tốn mạng / pin điện thoại)
-    if (document.hidden) return;
-    api.listRooms().then(setRooms).catch(() => {});
-  };
+  useEffect(() => {
+    if (!createRoomOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !busy) {
+        setCreateRoomOpen(false);
+        setError(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [createRoomOpen, busy]);
 
   useEffect(() => {
-    refreshRooms();
-    const roomTimer = window.setInterval(refreshRooms, 8000);
+    if (!navSearchOpen) return;
+
+    navSearchInputRef.current?.focus();
+    const handlePointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !navSearchControlRef.current?.contains(event.target)) {
+        setNavSearchOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNavSearchOpen(false);
+    };
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [navSearchOpen]);
+
+  useEffect(() => {
+    let cancelled = false;
     api.searchMovies('', 1).then((p) => setPopular(p.items)).catch(() => {});
     api.searchMovies('', 2).then((p) => setMore(p.items)).catch(() => {});
     Promise.allSettled([
-      api.searchMovies('', 1, 'viet-nam', ''),
-      api.searchMovies('', 1, 'hoat-hinh', ''),
-    ]).then(([vnRes, animeRes]) => {
-      const vnList = vnRes.status === 'fulfilled' ? vnRes.value.items.slice(0, 3) : [];
-      const animeList = animeRes.status === 'fulfilled' ? animeRes.value.items.slice(0, 3) : [];
-      const combined: HeroSlide[] = [];
-      const maxLen = Math.max(vnList.length, animeList.length);
-      for (let i = 0; i < maxLen; i++) {
-        if (vnList[i]) combined.push({ movie: vnList[i], tag: 'viet-nam', tagLabel: 'Phim Việt Nam' });
-        if (animeList[i]) combined.push({ movie: animeList[i], tag: 'hoat-hinh', tagLabel: 'Anime Nổi Bật' });
+      api.searchMovies('', 1, 'phim-le'),
+      api.searchMovies('', 2, 'phim-le'),
+      api.searchMovies('', 1, 'phim-bo'),
+      api.searchMovies('', 2, 'phim-bo'),
+    ]).then((results) => {
+      const getItems = (result: (typeof results)[number], label: string) => {
+        if (result.status === 'rejected') {
+          console.error(`Không tải được danh sách ${label}:`, result.reason);
+          return [];
+        }
+        return result.value.items;
+      };
+      if (cancelled) return;
+      setCategoryFeeds({
+        newMovies: getItems(results[0], 'phim lẻ mới'),
+        moreMovies: getItems(results[1], 'phim lẻ'),
+        newSeries: getItems(results[2], 'phim bộ mới'),
+        moreSeries: getItems(results[3], 'phim bộ'),
+      });
+      setCategoryFeedsLoaded(true);
+    });
+    Promise.allSettled(
+      MOVIE_COUNTRIES.map(({ slug }) => api.searchMovies('', 1, slug, '')),
+    ).then((countryResults) => {
+      const combined = countryResults.flatMap((result, index): HeroSlide[] => {
+        if (result.status !== 'fulfilled') return [];
+        const country = MOVIE_COUNTRIES[index];
+        const movie = pickNewestMovie(result.value.items.slice(0, 12));
+        return movie
+          ? [{ movie, country: country.slug, tagLabel: `Phim ${country.label}` }]
+          : [];
+      });
+      if (combined.length > 0) {
+        setHeroIndex(Math.floor(Math.random() * combined.length));
       }
       setHeroSlides(combined);
     });
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.clearInterval(roomTimer);
+      cancelled = true;
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
@@ -113,15 +221,6 @@ export function HomePage() {
       cancelled = true;
     };
   }, [activeHeroId, heroDetails]);
-
-  useEffect(() => {
-    const onVisible = () => {
-      if (!document.hidden) refreshRooms();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     if (heroSlides.length <= 1 || heroPaused) return;
@@ -148,41 +247,79 @@ export function HomePage() {
     };
   }, [hotPeriod]);
 
-  const isBrowsing = submittedQuery !== '' || selectedCategory !== '';
+  const navigateToMovies = (
+    query = '',
+    category = '',
+    filters: MovieFilters = EMPTY_MOVIE_FILTERS,
+  ) => {
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (category) params.set('category', category);
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value) params.set(key, value);
+    });
+    const search = params.toString();
+    navigate(`/movies${search ? `?${search}` : ''}`);
+  };
 
-  useEffect(() => {
-    if (!isBrowsing) {
-      setBrowseData(null);
-      return;
-    }
-    let cancelled = false;
-    setBrowseLoading(true);
-    api
-      .searchMovies(submittedQuery, browsePage, selectedCategory, '')
-      .then((p) => {
-        if (!cancelled) setBrowseData(p);
-      })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e.message);
-      })
-      .finally(() => {
-        if (!cancelled) setBrowseLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isBrowsing, submittedQuery, selectedCategory, browsePage]);
+  const selectQuickCountry = (country: string) => {
+    navigateToMovies('', '', { ...EMPTY_MOVIE_FILTERS, country });
+  };
 
-  const activeSlide = heroSlides[heroIndex] ?? (popular[0] ? { movie: popular[0], tag: 'hoat-hinh' as const, tagLabel: 'Nổi bật' } : null);
+  const activeSlide = heroSlides[heroIndex] ?? (
+    popular[0] ? { movie: popular[0], country: '', tagLabel: 'Mới cập nhật' } : null
+  );
   const activeDetail = activeSlide ? heroDetails[activeSlide.movie.id] : undefined;
   const heroBg = activeSlide?.movie.backdrop || activeSlide?.movie.poster;
+  const seenHomepageMovieIds = new Set(heroSlides.map((slide) => slide.movie.id));
+  const visibleHotItems = takeUniqueMovies(hotLoading ? [] : hotItems, seenHomepageMovieIds, 12);
+  const newMovieItems = takeUniqueMovies(categoryFeeds.newMovies, seenHomepageMovieIds);
+  const newSeriesItems = takeUniqueMovies(categoryFeeds.newSeries, seenHomepageMovieIds);
+  const movieFeedIds = new Set(
+    [...categoryFeeds.newMovies, ...categoryFeeds.moreMovies].map((movie) => movie.id),
+  );
+  const seriesFeedIds = new Set(
+    [...categoryFeeds.newSeries, ...categoryFeeds.moreSeries].map((movie) => movie.id),
+  );
+  const topMovieItems = takeUniqueMovies(
+    [
+      ...(!hotLoading ? hotItems.filter((movie) => movieFeedIds.has(movie.id)) : []),
+      ...categoryFeeds.moreMovies,
+    ],
+    seenHomepageMovieIds,
+  );
+  const topSeriesItems = takeUniqueMovies(
+    [
+      ...(!hotLoading ? hotItems.filter((movie) => seriesFeedIds.has(movie.id)) : []),
+      ...categoryFeeds.moreSeries,
+    ],
+    seenHomepageMovieIds,
+  );
+  const audioFeed = [
+    ...categoryFeeds.newMovies,
+    ...categoryFeeds.moreMovies,
+    ...categoryFeeds.newSeries,
+    ...categoryFeeds.moreSeries,
+    ...popular,
+    ...more,
+  ];
+  const dubbedItems = takeUniqueMovies(
+    audioFeed.filter((movie) => hasAudioLabel(movie, 'thuyết minh')),
+    seenHomepageMovieIds,
+  );
+  const voicedItems = takeUniqueMovies(
+    audioFeed.filter((movie) => hasAudioLabel(movie, 'lồng tiếng')),
+    seenHomepageMovieIds,
+  );
+  const visibleMoreItems = takeUniqueMovies(more, seenHomepageMovieIds, 24);
 
   const requireName = () => {
     const n = name.trim();
     if (!n) {
       setError('Nhập tên của bạn trước nhé.');
       window.scrollTo({ top: 0, behavior: 'smooth' });
-      nameRef.current?.focus();
+      setCreateRoomOpen(true);
+      window.setTimeout(() => nameRef.current?.focus(), 0);
       return null;
     }
     saveName(n);
@@ -258,6 +395,38 @@ export function HomePage() {
     }
   };
 
+  const openPosterDetail = async (m: MovieSummary) => {
+    setPosterDetail(null);
+    setPosterDetailLoading(true);
+    try {
+      setPosterDetail(await api.movieDetail(m.id));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setPosterDetailLoading(false);
+    }
+  };
+
+  const filterByMetadata = (
+    kind: 'country' | 'genre' | 'tag' | 'director' | 'actor',
+    value: string,
+  ) => {
+    setPosterDetail(null);
+    const normalize = (text: string) =>
+      text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+    if (kind === 'country') {
+      const country = MOVIE_COUNTRIES.find((option) => normalize(option.label) === normalize(value));
+      navigate(`/movies?${country ? `country=${country.slug}` : `q=${encodeURIComponent(value)}`}`);
+      return;
+    }
+    if (kind === 'genre') {
+      const genre = MOVIE_CATEGORIES.find((option) => normalize(option.label) === normalize(value));
+      navigate(`/movies?${genre ? `category=${genre.slug}` : `q=${encodeURIComponent(value)}`}`);
+      return;
+    }
+    navigate(`/movies?${kind}=${encodeURIComponent(value)}`);
+  };
+
   /** Xem một mình: mở trang xem riêng, không tạo phòng, không cần nhập tên. */
   const watchSolo = (m: MovieSummary) => {
     navigate(`/xem/${encodeURIComponent(m.id)}`);
@@ -310,22 +479,94 @@ export function HomePage() {
     } catch {
       /* ignore */
     }
-    setSelectedCategory('');
-    setBrowsePage(1);
-    setSubmittedQuery(q);
+    setNavSearchOpen(false);
+    navigateToMovies(q);
   };
 
   const selectHomeCategory = (slug: string) => {
-    setSubmittedQuery('');
-    setSearchInput('');
-    setBrowsePage(1);
-    setSelectedCategory(slug);
+    const filters = COUNTRY_CATEGORY_SLUGS.includes(slug)
+      ? { ...EMPTY_MOVIE_FILTERS, country: '' }
+      : EMPTY_MOVIE_FILTERS;
+    navigateToMovies('', slug, filters);
   };
 
   return (
     <div className="home">
       <nav className={`topnav ${scrolled ? 'solid' : ''}`}>
         <Logo size="lg" />
+        <div className="topnav-quick-filters">
+          <QuickFilter
+            filterId="genre"
+            label="Thể loại"
+            allLabel="Tất cả thể loại"
+            value=""
+            options={MOVIE_GENRES}
+            onSelect={selectHomeCategory}
+          />
+          <button
+            className="quick-filter-trigger quick-category-link"
+            type="button"
+            aria-pressed={false}
+            onClick={() => selectHomeCategory('phim-bo')}
+          >
+            Phim bộ
+          </button>
+          <button
+            className="quick-filter-trigger quick-category-link"
+            type="button"
+            aria-pressed={false}
+            onClick={() => selectHomeCategory('phim-le')}
+          >
+            Phim lẻ
+          </button>
+          <button
+            className="quick-filter-trigger quick-category-link"
+            type="button"
+            aria-pressed={false}
+            onClick={() => selectHomeCategory('phim-chieu-rap')}
+          >
+            Phim chiếu rạp
+          </button>
+          <QuickFilter
+            filterId="country"
+            label="Quốc gia"
+            allLabel="Tất cả quốc gia"
+            value=""
+            options={MOVIE_COUNTRIES}
+            onSelect={selectQuickCountry}
+          />
+        </div>
+        <div className="nav-search-control" ref={navSearchControlRef}>
+          <button
+            className={`icon-btn nav-search-toggle ${navSearchOpen ? 'active' : ''}`}
+            type="button"
+            aria-label="Tìm kiếm phim"
+            aria-expanded={navSearchOpen}
+            aria-controls="home-nav-search"
+            onClick={() => setNavSearchOpen((open) => !open)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.8" />
+              <path d="m16 16 4.5 4.5" />
+            </svg>
+          </button>
+          {navSearchOpen && (
+            <div className="nav-search-panel" id="home-nav-search">
+              <form className="nav-search-form" onSubmit={submitHomeSearch}>
+                <input
+                  ref={navSearchInputRef}
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Tìm tên phim, diễn viên, anime, phim bộ…"
+                  aria-label="Tìm phim hoặc diễn viên"
+                />
+                <button className="btn btn-primary" type="submit">
+                  Tìm
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
         <form className="nav-join" onSubmit={join}>
           <input
             value={code}
@@ -364,13 +605,8 @@ export function HomePage() {
 
         <div className="hero-content hero-cinema-content">
           <div className="hero-badges">
-            {activeSlide?.tag === 'viet-nam' ? (
-              <span className="hero-badge vn">★ {activeSlide.tagLabel}</span>
-            ) : (
-              <span className="hero-badge anime">✦ {activeSlide?.tagLabel ?? 'Phòng chiếu online'}</span>
-            )}
-            <span className="kicker">
-              <span className="live-dot" /> Xem chung đồng bộ
+            <span className={`hero-badge ${activeSlide?.country === 'viet-nam' ? 'vn' : 'international'}`}>
+              {activeSlide?.country === 'viet-nam' ? '★' : '✦'} {activeSlide?.tagLabel ?? 'Phòng chiếu online'}
             </span>
           </div>
 
@@ -418,47 +654,25 @@ export function HomePage() {
                   onClick={() => void watchTogether(activeSlide.movie)}
                   title="Tạo phòng để xem đồng bộ cùng bạn bè"
                 >
-                  👥 {busy === activeSlide.movie.id ? 'Đang mở phòng…' : 'Xem cùng bạn bè'}
+                  {busy === activeSlide.movie.id ? 'Đang mở phòng…' : 'Xem cùng bạn bè'}
                 </button>
               </>
             )}
-          </div>
-
-          <div className="hero-room-bar">
-            <p className="room-bar-label">Mở phòng chiếu của bạn</p>
-            <input
-              ref={nameRef}
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
+            <button
+              type="button"
+              className="btn btn-info-hero create-room-trigger"
+              disabled={!!busy}
+              aria-haspopup="dialog"
+              aria-expanded={createRoomOpen}
+              onClick={() => {
                 setError(null);
+                setCreateRoomOpen(true);
               }}
-              placeholder="Tên của bạn…"
-              maxLength={30}
-              aria-label="Tên của bạn"
-            />
-            <input
-              value={roomTitleInput}
-              onChange={(e) => setRoomTitleInput(e.target.value)}
-              placeholder="Tên phòng (tuỳ chọn)…"
-              maxLength={50}
-              aria-label="Tên phòng tuỳ chọn"
-              className="room-opt-input"
-            />
-            <input
-              type="password"
-              value={roomPinInput}
-              onChange={(e) => setRoomPinInput(e.target.value)}
-              placeholder="🔒 Mã PIN (nếu muốn khoá)"
-              maxLength={12}
-              aria-label="Mã PIN phòng tuỳ chọn"
-              className="room-pin-input"
-            />
-            <button className="btn btn-primary" onClick={() => createRoom('create')} disabled={!!busy}>
-              + {busy === 'create' ? 'Đang tạo…' : roomPinInput.trim() ? 'Tạo phòng khoá PIN' : 'Tạo phòng mới'}
+            >
+              + Tạo phòng
             </button>
           </div>
-          {error && <p className="error-text">{error}</p>}
+          {error && !createRoomOpen && <p className="error-text">{error}</p>}
         </div>
 
         {heroSlides.length > 1 && (
@@ -475,7 +689,7 @@ export function HomePage() {
                   { (slide.movie.backdrop || slide.movie.poster) && (
                     <img src={slide.movie.backdrop || slide.movie.poster} alt={slide.movie.title} />
                   )}
-                  <span className={`hero-thumb-dot ${slide.tag === 'viet-nam' ? 'vn' : ''}`} />
+                  <span className={`hero-thumb-dot ${slide.country === 'viet-nam' ? 'vn' : ''}`} />
                 </button>
               ))}
             </div>
@@ -493,92 +707,14 @@ export function HomePage() {
           }}
         />
 
-        <section className="home-rooms-section" aria-label="Danh sách phòng đang mở và phòng tạo sẵn">
-          <div className="rooms-sec-head">
-            <div>
-              <h2 className="row-title">Phòng đang mở</h2>
-              <p className="rooms-sec-sub">Sảnh chiếu 24/7 và phòng mọi người vừa tạo · có thể khoá PIN</p>
-            </div>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={refreshRooms}>
-              ↻ Làm mới
-            </button>
-          </div>
-
-          <div className="room-lobby-grid">
-            {rooms.map((r) => (
-              <div
-                key={r.id}
-                className={`room-lobby-card ${r.pinned ? 'pinned' : ''} ${r.hasPin ? 'locked' : ''}`}
-                onClick={() => enterExistingRoom(r)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    enterExistingRoom(r);
-                  }
-                }}
-              >
-                <div className="room-lobby-top">
-                  <span className={`room-badge ${r.hasPin ? 'pin' : r.pinned ? 'official' : 'public'}`}>
-                    {r.hasPin ? '🔒 Khoá PIN' : r.pinned ? '★ Sảnh 24/7' : '🌐 Công khai'}
-                  </span>
-                  <span className="room-code-pill">#{r.id}</span>
-                </div>
-
-                <h3 className="room-lobby-title" title={r.title}>
-                  {r.title}
-                </h3>
-
-                <p className="room-lobby-playing" title={r.playingTitle || 'Đang chờ chọn phim'}>
-                  {r.playingTitle ? `🎬 ${r.playingTitle}` : '🍿 Đang chờ chọn phim…'}
-                </p>
-
-                <div className="room-lobby-foot">
-                  <span className="room-members-count">
-                    <span className={`live-dot ${r.memberCount > 0 ? 'on' : 'idle'}`} />
-                    {r.memberCount} người trong phòng
-                  </span>
-                  <span className="room-enter-cta">{r.hasPin ? 'Nhập PIN →' : 'Vào ngay →'}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="home-discover" aria-label="Tìm kiếm và lọc phim">
+        <section className="home-discover" aria-label="Khám phá và lọc phim">
           <div className="discover-head">
             <h2 className="row-title">Khám phá kho phim</h2>
-            <form className="discover-search" onSubmit={submitHomeSearch}>
-              <input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Tìm tên phim, anime, phim bộ…"
-                aria-label="Tìm tên phim"
-              />
-              <button className="btn btn-primary" type="submit">
-                Tìm kiếm
-              </button>
-              {isBrowsing && (
-                <button
-                  className="btn btn-ghost"
-                  type="button"
-                  onClick={() => {
-                    setSearchInput('');
-                    setSubmittedQuery('');
-                    setSelectedCategory('');
-                    setBrowsePage(1);
-                  }}
-                >
-                  Xoá lọc
-                </button>
-              )}
-            </form>
           </div>
 
           <div className="discover-pills" role="tablist" aria-label="Lọc theo thể loại">
             {MOVIE_CATEGORIES.map((cat) => {
-              const isSelected = selectedCategory === cat.slug && !submittedQuery;
+              const isSelected = cat.slug === '';
               return (
                 <button
                   key={cat.slug || 'all'}
@@ -610,61 +746,81 @@ export function HomePage() {
             })}
           </div>
 
-          {isBrowsing && (
-            <div className="discover-results">
-              {browseLoading && <div className="spinner" aria-label="Đang tải" />}
-              {!browseLoading && browseData && (
-                <>
-                  {browseData.items.length === 0 ? (
-                    <p className="muted">Không tìm thấy phim phù hợp.</p>
-                  ) : (
-                    <div className="movie-grid home-grid">
-                      {browseData.items.map((m) => (
-                        <button
-                          key={m.id}
-                          className="movie-card"
-                          onClick={() => watchSolo(m)}
-                          disabled={!!busy}
-                        >
-                          <div className="poster-wrap">
-                            {m.poster && <img src={m.poster} alt="" loading="lazy" />}
-                            {m.currentEpisode && <span className="ep-badge">{m.currentEpisode}</span>}
-                            <span className="poster-play" aria-hidden="true">
-                              {busy === m.id ? '…' : '▶'}
-                            </span>
-                          </div>
-                          <span className="movie-title">{m.title}</span>
-                          <span className="muted small">{[m.year, m.quality].filter(Boolean).join(' · ')}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  {browseData.totalPages > 1 && (
-                    <div className="pager">
-                      <button
-                        className="btn btn-ghost"
-                        disabled={browsePage <= 1}
-                        onClick={() => setBrowsePage((p) => p - 1)}
-                      >
-                        ← Trước
-                      </button>
-                      <span className="muted">
-                        Trang {browseData.page}/{browseData.totalPages}
-                      </span>
-                      <button
-                        className="btn btn-ghost"
-                        disabled={browsePage >= browseData.totalPages}
-                        onClick={() => setBrowsePage((p) => p + 1)}
-                      >
-                        Sau →
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          )}
+          <div className="discover-quick-filters">
+            <QuickFilter
+              filterId="genre"
+              label="Thể loại"
+              allLabel="Tất cả thể loại"
+              value=""
+              options={MOVIE_GENRES}
+              onSelect={selectHomeCategory}
+            />
+            <button
+              className="quick-filter-trigger quick-category-link"
+              type="button"
+              aria-pressed={false}
+              onClick={() => selectHomeCategory('phim-bo')}
+            >
+              Phim bộ
+            </button>
+            <button
+              className="quick-filter-trigger quick-category-link"
+              type="button"
+              aria-pressed={false}
+              onClick={() => selectHomeCategory('phim-le')}
+            >
+              Phim lẻ
+            </button>
+            <button
+              className="quick-filter-trigger quick-category-link"
+              type="button"
+              aria-pressed={false}
+              onClick={() => selectHomeCategory('phim-chieu-rap')}
+            >
+              Phim chiếu rạp
+            </button>
+            <QuickFilter
+              filterId="country"
+              label="Quốc gia"
+              allLabel="Tất cả quốc gia"
+              value=""
+              options={MOVIE_COUNTRIES}
+              onSelect={selectQuickCountry}
+            />
+          </div>
+
         </section>
+
+        {(!categoryFeedsLoaded || newMovieItems.length > 0) && (
+          <PosterRow title="Phim lẻ mới" items={newMovieItems} busyId={busy} onPick={openPosterDetail} />
+        )}
+        {(!categoryFeedsLoaded || newSeriesItems.length > 0) && (
+          <PosterRow title="Phim bộ mới" items={newSeriesItems} busyId={busy} onPick={openPosterDetail} />
+        )}
+        {(!categoryFeedsLoaded || topMovieItems.length > 0) && (
+          <PosterRow
+            title="Top phim lẻ"
+            items={topMovieItems}
+            busyId={busy}
+            ranked
+            onPick={openPosterDetail}
+          />
+        )}
+        {(!categoryFeedsLoaded || topSeriesItems.length > 0) && (
+          <PosterRow
+            title="Top phim bộ"
+            items={topSeriesItems}
+            busyId={busy}
+            ranked
+            onPick={openPosterDetail}
+          />
+        )}
+        {(!categoryFeedsLoaded || dubbedItems.length > 0) && (
+          <PosterRow title="Phim thuyết minh" items={dubbedItems} busyId={busy} onPick={openPosterDetail} />
+        )}
+        {(!categoryFeedsLoaded || voicedItems.length > 0) && (
+          <PosterRow title="Phim lồng tiếng" items={voicedItems} busyId={busy} onPick={openPosterDetail} />
+        )}
 
         <section className="hot-section">
           <div className="hot-header">
@@ -686,15 +842,16 @@ export function HomePage() {
           </div>
           <PosterRow
             title=""
-            items={hotLoading ? [] : hotItems}
+            items={visibleHotItems}
             busyId={busy}
             ranked
-            onPick={watchSolo}
+            onPick={openPosterDetail}
           />
         </section>
 
-        <PosterRow title="Mới cập nhật trong kho" items={popular} busyId={busy} onPick={watchSolo} />
-        <PosterRow title="Đề xuất xem chung" items={more} busyId={busy} onPick={watchSolo} />
+        {visibleMoreItems.length > 0 && (
+          <PosterRow title="Đề xuất xem chung" items={visibleMoreItems} busyId={busy} onPick={openPosterDetail} />
+        )}
 
         <section className="how">
           <h2 className="row-title">Cách hoạt động</h2>
@@ -717,6 +874,110 @@ export function HomePage() {
           </ol>
         </section>
       </main>
+
+      {createRoomOpen && (
+        <div
+          className="modal-backdrop create-room-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !busy) {
+              setCreateRoomOpen(false);
+              setError(null);
+            }
+          }}
+        >
+          <section
+            className="modal-card create-room-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="create-room-title"
+          >
+            <header className="create-room-modal-header">
+              <div>
+                <p className="kicker">MỞ PHÒNG CHIẾU CỦA BẠN</p>
+                <h2 id="create-room-title">Tạo phòng mới</h2>
+                <p className="muted small">Mời bạn bè cùng xem phim trong vài bước.</p>
+              </div>
+              <button
+                className="btn btn-ghost icon"
+                type="button"
+                disabled={!!busy}
+                onClick={() => {
+                  setCreateRoomOpen(false);
+                  setError(null);
+                }}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </header>
+            <form
+              className="create-room-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void createRoom('create');
+              }}
+            >
+              <label className="create-room-field" htmlFor="create-room-name">
+                Tên của bạn
+                <input
+                  ref={nameRef}
+                  id="create-room-name"
+                  value={name}
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setError(null);
+                  }}
+                  placeholder="Ví dụ: Minh Anh"
+                  maxLength={30}
+                  autoFocus
+                />
+              </label>
+              <label className="create-room-field" htmlFor="create-room-title-input">
+                <span>Tên phòng <small>(tuỳ chọn)</small></span>
+                <input
+                  id="create-room-title-input"
+                  value={roomTitleInput}
+                  onChange={(event) => setRoomTitleInput(event.target.value)}
+                  placeholder="Ví dụ: Tối xem phim cùng nhau"
+                  maxLength={50}
+                />
+              </label>
+              <label className="create-room-field" htmlFor="create-room-pin">
+                <span>Mã PIN <small>(tuỳ chọn)</small></span>
+                <input
+                  id="create-room-pin"
+                  type="password"
+                  value={roomPinInput}
+                  onChange={(event) => setRoomPinInput(event.target.value)}
+                  placeholder="Đặt PIN để khoá phòng"
+                  maxLength={12}
+                />
+              </label>
+              {error && <p className="error-text">{error}</p>}
+              <footer className="create-room-modal-actions">
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  disabled={!!busy}
+                  onClick={() => {
+                    setCreateRoomOpen(false);
+                    setError(null);
+                  }}
+                >
+                  Huỷ
+                </button>
+                <button className="btn btn-primary" type="submit" disabled={!!busy}>
+                  {busy === 'create'
+                    ? 'Đang tạo…'
+                    : roomPinInput.trim()
+                      ? 'Tạo phòng khoá PIN'
+                      : 'Tạo phòng mới'}
+                </button>
+              </footer>
+            </form>
+          </section>
+        </div>
+      )}
 
       {pickedDetail && (
         <div
@@ -743,6 +1004,7 @@ export function HomePage() {
                 <div className="detail-info">
                   <h3>{pickedDetail.title}</h3>
                   {pickedDetail.year && <p className="muted">{pickedDetail.year}</p>}
+                  <MovieMetadata detail={pickedDetail} />
                   {pickedDetail.description && <p className="detail-desc">{pickedDetail.description}</p>}
                   <EpisodePicker
                     key={pickedDetail.id}
@@ -766,9 +1028,69 @@ export function HomePage() {
         </div>
       )}
 
+      {(posterDetailLoading || posterDetail) && (
+        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPosterDetail(null)}>
+          <div className="modal movie-detail-modal" role="dialog" aria-modal="true" aria-label={posterDetail?.title ?? 'Chi tiết phim'}>
+            <header className="modal-head">
+              <h2>Chi tiết phim</h2>
+              <button className="btn btn-ghost icon" type="button" onClick={() => setPosterDetail(null)} aria-label="Đóng">
+                ✕
+              </button>
+            </header>
+            <div className="modal-body">
+              {posterDetailLoading && <div className="spinner" aria-label="Đang tải" />}
+              {posterDetail && (
+                <div className="movie-detail">
+                  {posterDetail.poster && (
+                    <div className="detail-backdrop" style={{ backgroundImage: `url(${posterDetail.poster})` }} aria-hidden="true" />
+                  )}
+                  {posterDetail.poster && <img src={posterDetail.poster} alt={posterDetail.title} className="detail-poster" />}
+                  <div className="detail-info">
+                    <h3>{posterDetail.title}</h3>
+                    {posterDetail.year && <p className="muted">{posterDetail.year}</p>}
+                    <MovieMetadata detail={posterDetail} onSelect={filterByMetadata} />
+                    {posterDetail.description && <p className="detail-desc">{posterDetail.description}</p>}
+                    <MovieTrailerButton trailerUrl={posterDetail.trailerUrl} movieTitle={posterDetail.title} />
+                    {posterDetail.episodes.length > 0 && (
+                      <div className="movie-detail-actions">
+                        <button
+                          className="btn btn-primary"
+                          type="button"
+                          onClick={() => navigate(`/xem/${encodeURIComponent(posterDetail.id)}?tap=0`)}
+                        >
+                          ▶ Xem phim
+                        </button>
+                        {posterDetail.episodes.length > 1 && (
+                          <div className="episode-list" aria-label="Chọn tập">
+                            {posterDetail.episodes.map((episode, episodeIndex) => (
+                              <button
+                                key={`${episode.url}-${episodeIndex}`}
+                                className="btn btn-secondary"
+                                type="button"
+                                onClick={() => navigate(`/xem/${encodeURIComponent(posterDetail.id)}?tap=${episodeIndex}`)}
+                              >
+                                {episode.name || `Tập ${episodeIndex + 1}`}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <footer className="footer">
         <Logo />
-        <span className="muted small">Đồ án môn học · Video YouTube, kho phim qua API và link video công khai.</span>
+        <span className="muted small">
+          Đồ án môn học · Video YouTube, kho phim qua API và link video công khai.
+          <br />
+          Phiên bản web: {import.meta.env.VITE_APP_VERSION}
+        </span>
       </footer>
       {pinModalRoom && (
         <div className="modal-backdrop" onClick={() => setPinModalRoom(null)}>

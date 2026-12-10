@@ -16,5 +16,9 @@ public interface MovieProvider {
         return search(query, page);
     }
 
+    default MoviePage search(String query, String category, String period, int page, String country) {
+        return search(query, category, period, page);
+    }
+
     MovieDetail detail(String id);
 }

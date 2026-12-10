@@ -310,8 +310,11 @@ export function RoomPage() {
 
   // Đổi video -> reset trình phát & tra cứu mốc Skip Intro/Outro (AniSkip)
   const { resetPlayer } = sync;
+  const previousSourceType = useRef(source?.type);
   useEffect(() => {
-    resetPlayer();
+    const keepYouTubePlayer = previousSourceType.current === 'youtube' && source?.type === 'youtube';
+    previousSourceType.current = source?.type;
+    resetPlayer(keepYouTubePlayer);
     setPlayerError(null);
     setSkipSegments([]);
     setActiveSkip(null);
