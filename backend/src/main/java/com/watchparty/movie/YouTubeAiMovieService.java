@@ -144,10 +144,12 @@ public class YouTubeAiMovieService {
                 : "Kênh: " + channel + (duration.isEmpty() ? "" : " · Thời lượng: " + duration);
 
         List<Episode> episodes = buildYouTubeSeriesEpisodes(id, title);
+        String seriesTitle = stripEpisodePart(title);
+        String detailTitle = episodes.isEmpty() || seriesTitle.isEmpty() ? title : seriesTitle;
 
         return new MovieDetail(
                 id,
-                title,
+                detailTitle,
                 "",
                 desc,
                 "YouTube",
