@@ -129,10 +129,7 @@ export function DesktopUpdateBanner() {
         zIndex: 9999,
       }}
     >
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-        <RocketIcon style={{ width: 16, height: 16 }} />
-        Có bản mới <strong>v{update.version}</strong>{updateErr ? ` · ${updateErr}` : ''}
-      </span>
+      <span><RocketIcon /> Có bản mới <strong>v{update.version}</strong>{updateErr ? ` · ${updateErr}` : ''}</span>
       <button
         type="button"
         disabled={updating}

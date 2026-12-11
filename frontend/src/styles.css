@@ -232,54 +232,6 @@ input:disabled {
   color: var(--red);
 }
 
-.kicker-icon,
-.button-icon,
-.row-title-with-icon > svg,
-.hot-label > svg,
-.related-title > svg,
-.episode-play-icon,
-.poster-play > svg,
-.play-big > svg,
-.skip-intro-btn > svg,
-.cp-next-btn > svg,
-.movie-trailer-button > svg,
-.source-picker .btn > svg,
-.related-cta > svg {
-  width: 16px;
-  height: 16px;
-  flex: 0 0 auto;
-}
-
-.kicker-icon,
-.button-icon,
-.row-title-with-icon > svg,
-.hot-label > svg,
-.related-title > svg,
-.episode-play-icon,
-.poster-play > svg,
-.play-big > svg,
-.skip-intro-btn > svg,
-.cp-next-btn > svg,
-.movie-trailer-button > svg,
-.source-picker .btn > svg,
-.related-cta > svg {
-  display: inline-block;
-  vertical-align: -3px;
-}
-
-.row-title-with-icon,
-.hot-label,
-.related-title,
-.skip-intro-btn,
-.cp-next-btn,
-.movie-trailer-button,
-.source-picker .btn,
-.related-cta {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
 .live-dot {
   width: 8px;
   height: 8px;
