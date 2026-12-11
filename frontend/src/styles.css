@@ -2545,9 +2545,10 @@ input:disabled {
 
 .pill-badge-new {
   position: absolute;
-  top: -8px;
-  right: -7px;
-  padding: 1px 6px;
+  top: 5px;
+  right: 5px;
+  z-index: 3;
+  padding: 1px 5px;
   border-radius: 999px;
   background: linear-gradient(135deg, #ff3b5c 0%, #f97316 100%);
   border: 1.5px solid #fff;
@@ -2559,6 +2560,22 @@ input:disabled {
   text-transform: uppercase;
   box-shadow: 0 3px 10px rgba(249, 115, 22, 0.55);
   pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  .discover-pills .pill-badge-new,
+  .filter-pills .pill-badge-new,
+  .library-controls .pill-badge-new,
+  .source-picker .pill-badge-new {
+    top: 3px;
+    right: 4px;
+  }
+
+  .discover-pills .filter-pill.ai-featured,
+  .library-controls .filter-pill.ai-featured,
+  .filter-pills .filter-pill.ai-featured {
+    padding-right: 42px;
+  }
 }
 
 .vn-emblem {
