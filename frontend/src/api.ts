@@ -94,8 +94,8 @@ export const api = {
       `/api/movies/person-image?name=${encodeURIComponent(name)}`,
       { signal },
     ),
-  searchYouTube: (q: string) =>
-    request<MoviePage>(`/api/movies/youtube?q=${encodeURIComponent(q)}`),
+  searchYouTube: (q: string, page = 1) =>
+    request<MoviePage>(`/api/movies/youtube?q=${encodeURIComponent(q)}&page=${page}`),
   searchAi: (q = '') =>
     request<MoviePage>(`/api/movies/ai?q=${encodeURIComponent(q)}`),
   movieDetail: (id: string) => {

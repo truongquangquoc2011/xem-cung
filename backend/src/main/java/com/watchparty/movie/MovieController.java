@@ -149,12 +149,18 @@ public class MovieController {
 
     /** Tìm kiếm video trực tiếp trên YouTube (dùng cho tab YouTube trong phòng). */
     @GetMapping("/youtube")
-    public MoviePage searchYouTube(@RequestParam(defaultValue = "") String q) {
+    public MoviePage searchYouTube(
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(defaultValue = "1") int page) {
         String cleanQ = q == null ? "" : q.strip();
         if (cleanQ.isEmpty()) {
             return new MoviePage(List.of(), 1, 1);
         }
-        return new MoviePage(youTubeAiMovieService.search(cleanQ, 12), 1, 1);
+        int safePage = Math.max(1, page);
+        int limit = safePage * 12;
+        List<MovieSummary> items = youTubeAiMovieService.search(cleanQ, limit);
+        boolean hasMore = items.size() >= limit;
+        return new MoviePage(items, safePage, hasMore ? safePage + 1 : safePage);
     }
 
     /** Kho & tìm kiếm dành riêng cho Phim AI (Nguồn C phim-ai + YouTube gán mác Phim AI). */

@@ -27,6 +27,10 @@ export function SourcePicker({
   const [ytSearchQuery, setYtSearchQuery] = useState('');
   const [ytResults, setYtResults] = useState<MovieSummary[]>([]);
   const [ytLoading, setYtLoading] = useState(false);
+  const [ytLoadingMore, setYtLoadingMore] = useState(false);
+  const [ytPage, setYtPage] = useState(1);
+  const [ytHasMore, setYtHasMore] = useState(false);
+  const [ytActiveQuery, setYtActiveQuery] = useState('');
 
   const [aiQuery, setAiQuery] = useState('');
   const [aiResults, setAiResults] = useState<MovieSummary[]>([]);
@@ -69,14 +73,36 @@ export function SourcePicker({
     if (!q) return;
     setError(null);
     setYtLoading(true);
+    setYtLoadingMore(false);
+    setYtPage(1);
+    setYtActiveQuery(q);
+    setYtResults([]);
+    setYtHasMore(false);
     try {
-      const res = await api.searchYouTube(q);
+      const res = await api.searchYouTube(q, 1);
       setYtResults(res.items);
+      setYtHasMore(res.totalPages > res.page);
       if (res.items.length === 0) setError('Không tìm thấy video YouTube phù hợp.');
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setYtLoading(false);
+    }
+  };
+
+  const loadMoreYouTube = async () => {
+    if (!ytActiveQuery || ytLoading || ytLoadingMore || !ytHasMore) return;
+    const nextPage = ytPage + 1;
+    setYtLoadingMore(true);
+    try {
+      const res = await api.searchYouTube(ytActiveQuery, nextPage);
+      setYtResults(res.items);
+      setYtPage(nextPage);
+      setYtHasMore(res.totalPages > res.page);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setYtLoadingMore(false);
     }
   };
 
@@ -196,10 +222,18 @@ export function SourcePicker({
             <div className="source-results-section">
               <div className="source-results-heading">
                 <strong>Kết quả tìm kiếm</strong>
-                <span>{Math.min(ytResults.length, 6)} video</span>
+                <span>{ytResults.length} video</span>
               </div>
-              <div className="source-results-grid">
-              {ytResults.slice(0, 6).map((item) => (
+              <div
+                className="source-results-grid"
+                onScroll={(event) => {
+                  const el = event.currentTarget;
+                  if (el.scrollHeight - el.scrollTop - el.clientHeight < 120) {
+                    void loadMoreYouTube();
+                  }
+                }}
+              >
+              {ytResults.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -218,6 +252,7 @@ export function SourcePicker({
                 </button>
               ))}
               </div>
+              {ytLoadingMore && <p className="source-results-loading">Đang tải thêm video…</p>}
             </div>
           )}
         </div>

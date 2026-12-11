@@ -3574,6 +3574,13 @@ input:disabled {
   font-size: 12px;
 }
 
+.source-results-loading {
+  margin: 2px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
 .source-yt-card {
   display: flex;
   flex-direction: column;
