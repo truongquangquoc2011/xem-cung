@@ -8,7 +8,7 @@ import { VideoPlayer } from '../components/VideoPlayer';
 import { groupEpisodes, nextEpisode } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { getProgress, isNearEnd, removeProgress, saveProgress } from '../progress';
-import type { MovieDetail, PlayerHandle } from '../types';
+import type { MovieDetail, PlayerHandle, SkipSegment } from '../types';
 import { formatTime, loadName, toVideoSource } from '../utils';
 
 /**
@@ -30,6 +30,8 @@ export function WatchPage() {
   const [createRoomOpen, setCreateRoomOpen] = useState(false);
   const [roomTitleInput, setRoomTitleInput] = useState('');
   const [roomPinInput, setRoomPinInput] = useState('');
+  const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
+  const [activeSkip, setActiveSkip] = useState<SkipSegment | null>(null);
 
   const handleRef = useRef<PlayerHandle | null>(null);
   /** Vị trí sẽ tua tới khi trình phát sẵn sàng (xem tiếp). */
@@ -91,6 +93,44 @@ export function WatchPage() {
   }, [detail?.id, epIndex]);
 
   useEffect(() => () => void (document.title = 'Xem Cùng'), []);
+
+  useEffect(() => {
+    setSkipSegments([]);
+    setActiveSkip(null);
+    if (!detail || !ep || source?.type !== 'video') return;
+
+    const controller = new AbortController();
+    api
+      .getSkipTimes(detail.title, detail.originalTitle ?? '', ep.name)
+      .then((segments) => {
+        if (!controller.signal.aborted) setSkipSegments(segments);
+      })
+      .catch((requestError: Error) => {
+        if (!controller.signal.aborted) {
+          console.warn(`Không tải được mốc bỏ qua của ${detail.title}:`, requestError);
+        }
+      });
+    return () => controller.abort();
+  }, [detail, ep, source?.type]);
+
+  useEffect(() => {
+    if (skipSegments.length === 0) {
+      setActiveSkip(null);
+      return;
+    }
+
+    const update = () => {
+      const position = handleRef.current?.getTime() ?? lastRef.current.pos;
+      setActiveSkip(
+        skipSegments.find(
+          (segment) => position >= segment.startTime && position < segment.endTime - 1.5,
+        ) ?? null,
+      );
+    };
+    update();
+    const timer = window.setInterval(update, 500);
+    return () => window.clearInterval(timer);
+  }, [skipSegments]);
 
   const save = useCallback(() => {
     if (!detail || !ep) return;
@@ -293,6 +333,16 @@ export function WatchPage() {
             <div className="stage-overlay error">
               <p>{playerError}</p>
             </div>
+          )}
+
+          {activeSkip && !needsTap && !playerError && (
+            <button
+              type="button"
+              className="skip-intro-btn"
+              onClick={() => handleRef.current?.seek(Math.ceil(activeSkip.endTime))}
+            >
+              {activeSkip.type === 'op' ? '⏭ Bỏ qua giới thiệu' : '⏭ Bỏ qua kết thúc'}
+            </button>
           )}
         </div>
 
