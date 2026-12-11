@@ -5,6 +5,7 @@ import type { MovieDetail, MovieSummary, VideoSource } from '../types';
 import { toVideoSource } from '../utils';
 import { fetchYouTubeTitle, parseYouTubeId } from '../youtube';
 import { MovieLibrary } from './MovieLibrary';
+import { FilmIcon } from './UiIcons';
 
 type Tab = 'youtube' | 'library' | 'ai' | 'link';
 
@@ -172,7 +173,7 @@ export function SourcePicker({
             disabled={disabled}
             onClick={() => setLibraryOpen(true)}
           >
-            📺 Chọn tập ({rememberedMovie.title})
+            <FilmIcon /> Chọn tập ({rememberedMovie.title})
           </button>
         )}
       </div>

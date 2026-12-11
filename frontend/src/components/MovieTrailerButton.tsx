@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { parseYouTubeId } from '../youtube';
+import { PlayIcon } from './UiIcons';
 
 interface Props {
   trailerUrl?: string;
@@ -24,7 +25,7 @@ export function MovieTrailerButton({ trailerUrl, movieTitle }: Props) {
   return (
     <>
       <button className="btn btn-secondary movie-trailer-button" type="button" onClick={() => setOpen(true)}>
-        ▶ Xem trailer
+        <PlayIcon /> Xem trailer
       </button>
       {open && (
         <div

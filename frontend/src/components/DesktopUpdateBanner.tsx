@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { RocketIcon } from './UiIcons';
 
 const RELEASES_API = 'https://api.github.com/repos/truongquangquoc2011/xem-cung/releases/latest';
 const MANIFEST_FALLBACK = 'https://xem-cung.vercel.app/desktop-version.json';
@@ -128,7 +129,10 @@ export function DesktopUpdateBanner() {
         zIndex: 9999,
       }}
     >
-      <span>🚀 Có bản mới <strong>v{update.version}</strong>{updateErr ? ` · ${updateErr}` : ''}</span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+        <RocketIcon style={{ width: 16, height: 16 }} />
+        Có bản mới <strong>v{update.version}</strong>{updateErr ? ` · ${updateErr}` : ''}
+      </span>
       <button
         type="button"
         disabled={updating}

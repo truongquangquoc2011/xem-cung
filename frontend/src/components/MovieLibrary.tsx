@@ -7,6 +7,7 @@ import { EpisodePicker } from './EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { MovieMetadata } from './MovieMetadata';
 import { MovieTrailerButton } from './MovieTrailerButton';
+import { FlameIcon, PlayIcon } from './UiIcons';
 
 /** Chờ người dùng ngừng gõ bao lâu (ms) rồi mới tìm. */
 const SEARCH_DEBOUNCE_MS = 400;
@@ -208,7 +209,7 @@ export function MovieLibrary({
             </div>
 
             <div className="hot-pills" aria-label="Phim hot theo thời gian">
-              <span className="hot-label">🔥 Xếp hạng:</span>
+              <span className="hot-label"><FlameIcon /> Xếp hạng:</span>
               {HOT_PERIODS.map((p) => (
                 <button
                   key={p.key}
@@ -281,7 +282,7 @@ export function MovieLibrary({
                       {m.poster && <img src={m.poster} alt="" loading="lazy" />}
                       {period && <span className={`rank-badge ${idx < 3 ? 'top' : ''}`}>#{(page - 1) * 20 + idx + 1}</span>}
                       {m.currentEpisode && <span className="ep-badge">{m.currentEpisode}</span>}
-                      <span className="poster-play" aria-hidden="true">▶</span>
+                      <span className="poster-play" aria-hidden="true"><PlayIcon /></span>
                     </div>
                     <span className="movie-title">{m.title}</span>
                     <span className="muted small">{[m.year, m.quality].filter(Boolean).join(' · ')}</span>

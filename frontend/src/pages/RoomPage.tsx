@@ -8,7 +8,16 @@ import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
 import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
-import { ChatIcon, HeadphonesIcon, LockIcon, MicIcon, MicOffIcon } from '../components/UiIcons';
+import {
+  ChatIcon,
+  FilmIcon,
+  HeadphonesIcon,
+  LockIcon,
+  MicIcon,
+  MicOffIcon,
+  PlayIcon,
+  SkipForwardIcon,
+} from '../components/UiIcons';
 import { formatEpisodeLabel } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { VoicePanel } from '../components/VoicePanel';
@@ -463,7 +472,10 @@ export function RoomPage() {
         <form className="ticket" onSubmit={enter}>
           <Logo />
           <div className="ticket-stub">
-            <span className="kicker">{roomMeta?.hasPin ? '🔒 Phòng khoá PIN' : 'Vé vào phòng'}</span>
+            <span className="kicker">
+              {roomMeta?.hasPin ? <LockIcon className="kicker-icon" /> : null}
+              {roomMeta?.hasPin ? 'Phòng khoá PIN' : 'Vé vào phòng'}
+            </span>
             <strong className="ticket-code" title={roomMeta?.title || id}>
               {roomMeta?.title || id}
             </strong>
@@ -486,14 +498,15 @@ export function RoomPage() {
                 setDraftPin(e.target.value);
                 setPinError(null);
               }}
-              placeholder="🔒 Mã PIN / mật khẩu phòng"
+              placeholder="Mã PIN / mật khẩu phòng"
               maxLength={12}
               aria-label="Mã PIN phòng"
             />
           )}
           {pinError && <p className="error-text">{pinError}</p>}
           <button className="btn btn-primary btn-lg block" disabled={!draftName.trim() || verifyingPin}>
-            ▶ {verifyingPin ? 'Đang kiểm tra…' : 'Vào phòng chiếu'}
+            <PlayIcon className="button-icon" />
+            {verifyingPin ? 'Đang kiểm tra…' : 'Vào phòng chiếu'}
           </button>
         </form>
       </main>
@@ -663,7 +676,7 @@ export function RoomPage() {
 
               {sync.needsGesture && !playerError && (
                 <button className="stage-overlay" onClick={sync.resumeWithGesture}>
-                  <span className="play-big">▶</span>
+                  <span className="play-big"><PlayIcon /></span>
                   Bấm để xem cùng mọi người
                 </button>
               )}
@@ -679,7 +692,7 @@ export function RoomPage() {
                   className="skip-intro-btn"
                   onClick={() => room.control('seek', Math.ceil(activeSkip.endTime), source)}
                 >
-                  {activeSkip.type === 'op' ? '⏭ Bỏ qua giới thiệu' : '⏭ Bỏ qua kết thúc'}
+                  <SkipForwardIcon /> {activeSkip.type === 'op' ? 'Bỏ qua giới thiệu' : 'Bỏ qua kết thúc'}
                 </button>
               )}
 
@@ -782,7 +795,7 @@ export function RoomPage() {
               <div className="related-head">
                 <div>
                   <span className="kicker">✦ Đề xuất theo phim đang chiếu</span>
-                  <h2 className="related-title">🎬 Phần tiếp theo &amp; Phim cùng bộ</h2>
+                  <h2 className="related-title"><FilmIcon /> Phần tiếp theo &amp; Phim cùng bộ</h2>
                 </div>
               </div>
               <div className="related-row">
@@ -795,7 +808,11 @@ export function RoomPage() {
                     onClick={() => void handlePickRelatedMovie(m)}
                   >
                     <div className="related-poster">
-                      {m.poster ? <img src={m.poster} alt={m.title} loading="lazy" /> : <div className="poster-fallback">🎬</div>}
+                      {m.poster ? (
+                        <img src={m.poster} alt={m.title} loading="lazy" />
+                      ) : (
+                        <div className="poster-fallback"><FilmIcon /></div>
+                      )}
                       {m.currentEpisode && <span className="related-ep-badge">{m.currentEpisode}</span>}
                     </div>
                     <div className="related-info">
@@ -804,7 +821,7 @@ export function RoomPage() {
                         {[m.year, m.quality].filter(Boolean).join(' · ') || 'Chiếu ngay'}
                       </span>
                       <span className="related-cta">
-                        {relatedLoadingId === m.id ? 'Đang tải…' : '▶ Chuyển sang phần này'}
+                        {relatedLoadingId === m.id ? 'Đang tải…' : <><PlayIcon /> Chuyển sang phần này</>}
                       </span>
                     </div>
                   </button>

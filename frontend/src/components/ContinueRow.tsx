@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { percentWatched, type WatchProgress } from '../progress';
 import { formatTime } from '../utils';
+import { PlayIcon } from './UiIcons';
 
 interface Props {
   items: WatchProgress[];
@@ -34,7 +35,7 @@ export function ContinueRow({ items, onPick, onRemove }: Props) {
                 <button className="poster" onClick={() => onPick(p)} title={`Xem tiếp ${p.title}`}>
                   {p.poster && <img src={p.poster} alt="" loading="lazy" />}
                   <div className="poster-shade always">
-                    <span className="poster-play">▶</span>
+                    <span className="poster-play"><PlayIcon /></span>
                     <span className="poster-name">{p.title}</span>
                     <span className="poster-year">
                       {[epLabel, p.position > 0 ? `còn ${formatTime(Math.max(0, p.duration - p.position))}` : 'Tập mới']

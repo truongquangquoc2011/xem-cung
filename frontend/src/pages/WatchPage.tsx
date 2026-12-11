@@ -5,6 +5,7 @@ import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { VideoPlayer } from '../components/VideoPlayer';
+import { PlayIcon, SkipForwardIcon } from '../components/UiIcons';
 import { formatEpisodeLabel, groupEpisodes, nextEpisode } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { getProgress, isNearEnd, removeProgress, saveProgress } from '../progress';
@@ -326,7 +327,7 @@ export function WatchPage() {
                 handleRef.current?.play();
               }}
             >
-              <span className="play-big">▶</span>
+              <span className="play-big"><PlayIcon /></span>
               {resumeRef.current > 1 ? `Xem tiếp từ ${formatTime(resumeRef.current)}` : 'Bấm để phát'}
             </button>
           )}
@@ -342,7 +343,7 @@ export function WatchPage() {
               className="skip-intro-btn"
               onClick={() => handleRef.current?.seek(Math.ceil(activeSkip.endTime))}
             >
-              {activeSkip.type === 'op' ? '⏭ Bỏ qua giới thiệu' : '⏭ Bỏ qua kết thúc'}
+              <SkipForwardIcon /> {activeSkip.type === 'op' ? 'Bỏ qua giới thiệu' : 'Bỏ qua kết thúc'}
             </button>
           )}
         </div>

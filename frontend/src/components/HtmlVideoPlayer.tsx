@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { resolveApiUrl, resolveHlsUrl } from '../api';
 import type { PlayerHandle } from '../types';
+import { SkipForwardIcon } from './UiIcons';
 import type { PlayerCallbacks } from './VideoPlayer';
 
 let cachedLocalProxyBase: string | null = null;
@@ -717,7 +718,7 @@ export function HtmlVideoPlayer({
                 onClick={onNextEpisode}
                 title="Chuyển tập tiếp theo"
               >
-                ⏭ Tập tiếp
+                <SkipForwardIcon /> Tập tiếp
               </button>
             )}
 

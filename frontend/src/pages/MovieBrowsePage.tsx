@@ -19,6 +19,7 @@ import { QuickFilter } from '../components/QuickFilter';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
+import { LockIcon, PlayIcon } from '../components/UiIcons';
 import type { MovieDetail, MoviePage, RoomSummary } from '../types';
 import { loadName } from '../utils';
 
@@ -517,7 +518,7 @@ export function MovieBrowsePage() {
                     <div className="poster-wrap">
                       {movie.poster && <img src={movie.poster} alt="" loading="lazy" />}
                       {movie.currentEpisode && <span className="ep-badge">{movie.currentEpisode}</span>}
-                      <span className="poster-play" aria-hidden="true">▶</span>
+                      <span className="poster-play" aria-hidden="true"><PlayIcon /></span>
                     </div>
                     <span className="movie-title">{movie.title}</span>
                     <span className="muted small">
@@ -599,7 +600,7 @@ export function MovieBrowsePage() {
                           type="button"
                           onClick={() => navigate(`/xem/${encodeURIComponent(movieDetail.id)}?tap=0`)}
                         >
-                          ▶ Xem phim
+                          <PlayIcon /> Xem phim
                         </button>
                         {movieDetail.episodes.length > 1 && (
                           <EpisodePicker
@@ -628,7 +629,7 @@ export function MovieBrowsePage() {
           <div className="modal-card pin-modal-card" onClick={(event) => event.stopPropagation()}>
             <header className="modal-head">
               <div>
-                <p className="kicker">🔒 Phòng Riêng Tư</p>
+                <p className="kicker"><LockIcon className="kicker-icon" /> Phòng Riêng Tư</p>
                 <h3 className="pin-modal-title" title={pinModalRoom.title}>{pinModalRoom.title}</h3>
                 <span className="room-code-pill">#{pinModalRoom.id}</span>
               </div>

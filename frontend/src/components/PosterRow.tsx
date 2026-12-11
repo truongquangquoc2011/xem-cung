@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { MovieSummary } from '../types';
+import { PlayIcon } from './UiIcons';
 
 interface Props {
   title: string;
@@ -50,7 +51,7 @@ export function PosterRow({ title, items, busyId, ranked = false, onPick }: Prop
               {ranked && <span className={`rank-badge ${idx < 3 ? 'top' : ''}`}>#{idx + 1}</span>}
               {m.currentEpisode && <span className="ep-badge">{m.currentEpisode}</span>}
               <div className="poster-shade">
-                <span className="poster-play">{busyId === m.id ? '…' : '▶'}</span>
+                <span className="poster-play">{busyId === m.id ? '…' : <PlayIcon />}</span>
                 <span className="poster-name">{m.title}</span>
                 <span className="poster-year">
                   {[m.year, m.quality].filter(Boolean).join(' · ')}

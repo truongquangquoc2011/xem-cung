@@ -13,6 +13,8 @@ import {
   SpeakerOffIcon,
   StopIcon,
   VolumeIcon,
+  BotIcon,
+  WarningIcon,
 } from './UiIcons';
 
 interface Props {
@@ -189,7 +191,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
                           : isMe || peerState === 'connected'
                             ? 'Đã kết nối'
                             : peerState === 'failed'
-                              ? '⚠️ Mất kết nối, đang thử lại…'
+                              ? <><WarningIcon /> Mất kết nối, đang thử lại…</>
                               : 'Đang kết nối…'}
                     </span>
                   </div>
@@ -360,7 +362,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
                   checked={voice.demoMic}
                   onChange={(e) => void voice.toggleDemoMic(e.target.checked)}
                 />
-                <span>🤖 Giả lập giọng nói (test khi không có mic)</span>
+                <span><BotIcon /> Giả lập giọng nói (test khi không có mic)</span>
               </label>
             </div>
           </div>

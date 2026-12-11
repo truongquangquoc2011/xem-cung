@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { filterEpisodes, groupEpisodes, groupOfUrl } from '../episodes';
 import type { Episode } from '../types';
+import { PlayIcon } from './UiIcons';
 
 interface Props {
   episodes: Episode[];
@@ -35,7 +36,7 @@ export function EpisodePicker({ episodes, playingUrl, disabled, onPick }: Props)
         disabled={disabled}
         onClick={() => onPick(ep)}
       >
-        ▶ {playingUrl === ep.url ? 'Đang chiếu' : 'Chiếu cho cả phòng'}
+        <PlayIcon /> {playingUrl === ep.url ? 'Đang chiếu' : 'Chiếu cho cả phòng'}
       </button>
     );
   }
@@ -95,7 +96,7 @@ export function EpisodePicker({ episodes, playingUrl, disabled, onPick }: Props)
                 title={p.ep.name}
                 onClick={() => onPick(p.ep)}
               >
-                {isPlaying ? '▶ ' : ''}
+                {isPlaying ? <PlayIcon className="episode-play-icon" /> : null}
                 {p.shortLabel}
               </button>
             );

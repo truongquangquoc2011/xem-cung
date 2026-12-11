@@ -5,6 +5,7 @@ import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
+import { FlameIcon, LockIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
 import { EMPTY_MOVIE_FILTERS, type MovieFilters } from '../components/MovieFilterDrawer';
@@ -658,7 +659,12 @@ export function HomePage() {
         <div className="hero-content hero-cinema-content">
           <div className="hero-badges">
             <span className={`hero-badge ${activeSlide?.country === 'viet-nam' ? 'vn' : 'international'}`}>
-              {activeSlide?.country === 'viet-nam' ? '★' : '✦'} {activeSlide?.tagLabel ?? 'Phòng chiếu online'}
+              {activeSlide?.country === 'viet-nam' ? (
+                <StarIcon className="hero-badge-icon" />
+              ) : (
+                <SparklesIcon className="hero-badge-icon" />
+              )}
+              {activeSlide?.tagLabel ?? 'Phòng chiếu online'}
             </span>
           </div>
 
@@ -697,7 +703,7 @@ export function HomePage() {
                   onClick={() => watchSolo(activeSlide.movie)}
                   title="Xem một mình, không cần tạo phòng"
                 >
-                  <span aria-hidden="true">▶</span> Xem ngay
+                  <PlayIcon className="button-icon" /> Xem ngay
                 </button>
                 <button
                   type="button"
@@ -787,9 +793,7 @@ export function HomePage() {
                     </span>
                   )}
                   {cat.aiFeatured && (
-                    <span className="ai-sparkle" aria-hidden="true">
-                      ✦
-                    </span>
+                    <SparklesIcon className="ai-sparkle" />
                   )}
                   <span>{cat.label}</span>
                   {cat.badge && <span className="pill-badge-new">{cat.badge}</span>}
@@ -832,7 +836,9 @@ export function HomePage() {
 
         <section className="hot-section">
           <div className="hot-header">
-            <h2 className="row-title">🔥 Phim đang Hot theo thời gian</h2>
+            <h2 className="row-title row-title-with-icon">
+              <FlameIcon /> Phim đang Hot theo thời gian
+            </h2>
             <div className="hot-tabs" role="tablist" aria-label="Bảng xếp hạng theo thời gian">
               {HOT_PERIODS.map((p) => (
                 <button
@@ -1082,7 +1088,7 @@ export function HomePage() {
                           type="button"
                           onClick={() => navigate(`/xem/${encodeURIComponent(posterDetail.id)}?tap=0`)}
                         >
-                          ▶ Xem phim
+                          <PlayIcon /> Xem phim
                         </button>
                         {posterDetail.episodes.length > 1 && (
                           <EpisodePicker
@@ -1120,7 +1126,7 @@ export function HomePage() {
           <div className="modal-card pin-modal-card" onClick={(e) => e.stopPropagation()}>
             <header className="modal-head">
               <div>
-                <p className="kicker">🔒 Phòng Riêng Tư</p>
+                <p className="kicker"><LockIcon className="kicker-icon" /> Phòng Riêng Tư</p>
                 <h3 className="pin-modal-title" title={pinModalRoom.title}>
                   {pinModalRoom.title}
                 </h3>
