@@ -483,23 +483,23 @@ export function HtmlVideoPlayer({
         <div className="cp-title-group">
           {movieTitle && <p className="cp-movie-title">{movieTitle}</p>}
           {episodeTitle && <p className="cp-ep-title">{episodeTitle}</p>}
-          {hasEpisodes && onOpenEpisodes && (
-            <button
-              type="button"
-              className="cp-ep-btn"
-              onClick={onOpenEpisodes}
-              disabled={episodeLoading}
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path
-                  fill="currentColor"
-                  d="M4 6h12v2H4V6zm0 5h12v2H4v-2zm0 5h8v2H4v-2zm15-2v4l4-2-4-2zm-2-5v2h5V9h-5z"
-                />
-              </svg>
-              <span>Danh sách tập</span>
-            </button>
-          )}
         </div>
+        {hasEpisodes && onOpenEpisodes && (
+          <button
+            type="button"
+            className="cp-ep-btn"
+            onClick={onOpenEpisodes}
+            disabled={episodeLoading}
+          >
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M4 6h12v2H4V6zm0 5h12v2H4v-2zm0 5h8v2H4v-2zm15-2v4l4-2-4-2zm-2-5v2h5V9h-5z"
+              />
+            </svg>
+            <span>Danh sách tập</span>
+          </button>
+        )}
       </div>
 
       {/* Center Loading Spinner hoặc Nút Play/Tua giữa màn hình giống YouTube/Netflix */}
