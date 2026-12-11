@@ -10,6 +10,8 @@ import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
 import {
   ChatIcon,
+  ArrowLeftIcon,
+  CloseIcon,
   FilmIcon,
   HeadphonesIcon,
   LockIcon,
@@ -444,7 +446,7 @@ export function RoomPage() {
           <h1>Phòng đã đóng</h1>
           <p className="muted">{room.closedReason}</p>
           <Link className="btn btn-primary block" to="/">
-            ← Về trang chủ
+            <ArrowLeftIcon /> Về trang chủ
           </Link>
         </div>
       </main>
@@ -735,7 +737,7 @@ export function RoomPage() {
                         onClick={() => setEpModalOpen(false)}
                         aria-label="Đóng danh sách tập"
                       >
-                        ✕
+                        <CloseIcon />
                       </button>
                     </header>
                     <div className="modal-body episode-picker-body">

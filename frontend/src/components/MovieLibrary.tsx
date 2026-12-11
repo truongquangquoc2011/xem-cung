@@ -7,7 +7,7 @@ import { EpisodePicker } from './EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { MovieMetadata } from './MovieMetadata';
 import { MovieTrailerButton } from './MovieTrailerButton';
-import { FlameIcon, PlayIcon } from './UiIcons';
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, FlameIcon, PlayIcon } from './UiIcons';
 
 /** Chờ người dùng ngừng gõ bao lâu (ms) rồi mới tìm. */
 const SEARCH_DEBOUNCE_MS = 400;
@@ -149,13 +149,13 @@ export function MovieLibrary({
               className="btn btn-ghost"
               onClick={() => setDetail(null)}
             >
-              ← Danh sách
+              <ArrowLeftIcon /> Danh sách
             </button>
           ) : (
             <h2>Kho phim</h2>
           )}
           <button className="btn btn-ghost icon" onClick={onClose} aria-label="Đóng">
-            ✕
+            <CloseIcon />
           </button>
         </header>
 
@@ -292,7 +292,7 @@ export function MovieLibrary({
               {data.totalPages > 1 && (
                 <div className="pager">
                   <button className="btn btn-ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
-                    ← Trước
+                    <ArrowLeftIcon /> Trước
                   </button>
                   <span className="muted">
                     Trang {data.page}/{data.totalPages}
@@ -302,7 +302,7 @@ export function MovieLibrary({
                     disabled={page >= data.totalPages}
                     onClick={() => setPage((p) => p + 1)}
                   >
-                    Sau →
+                    Sau <ArrowRightIcon />
                   </button>
                 </div>
               )}

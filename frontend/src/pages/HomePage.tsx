@@ -5,7 +5,7 @@ import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
-import { FlameIcon, LockIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
+import { CloseIcon, FlameIcon, LockIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
 import { EMPTY_MOVIE_FILTERS, type MovieFilters } from '../components/MovieFilterDrawer';
@@ -921,7 +921,7 @@ export function HomePage() {
                 }}
                 aria-label="Đóng"
               >
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <form
@@ -1002,7 +1002,7 @@ export function HomePage() {
             <header className="modal-head">
               <h2>Chọn tập để mở phòng</h2>
               <button className="btn btn-ghost icon" onClick={() => setPickedDetail(null)} aria-label="Đóng">
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <div className="modal-body">
@@ -1057,7 +1057,7 @@ export function HomePage() {
             <header className="modal-head">
               <h2>Chi tiết phim</h2>
               <button className="btn btn-ghost icon" type="button" onClick={() => setPosterDetail(null)} aria-label="Đóng">
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <div className="modal-body">
@@ -1133,7 +1133,7 @@ export function HomePage() {
                 <span className="room-code-pill">#{pinModalRoom.id}</span>
               </div>
               <button className="btn btn-ghost" onClick={() => setPinModalRoom(null)} aria-label="Đóng">
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <form className="pin-modal-form" onSubmit={submitPinJoin}>

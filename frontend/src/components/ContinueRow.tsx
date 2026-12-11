@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { percentWatched, type WatchProgress } from '../progress';
 import { formatTime } from '../utils';
-import { PlayIcon } from './UiIcons';
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, PlayIcon } from './UiIcons';
 
 interface Props {
   items: WatchProgress[];
@@ -24,7 +24,7 @@ export function ContinueRow({ items, onPick, onRemove }: Props) {
       <h2 className="row-title">Tiếp tục xem</h2>
       <div className="row-wrap">
         <button className="row-arrow left" onClick={() => scroll(-1)} aria-label="Cuộn trái">
-          ‹
+          <ArrowLeftIcon />
         </button>
         <div className="row-track" ref={trackRef}>
           {items.map((p) => {
@@ -54,14 +54,14 @@ export function ContinueRow({ items, onPick, onRemove }: Props) {
                   aria-label={`Xoá ${p.title} khỏi Tiếp tục xem`}
                   title="Xoá khỏi danh sách"
                 >
-                  ✕
+                  <CloseIcon />
                 </button>
               </div>
             );
           })}
         </div>
         <button className="row-arrow right" onClick={() => scroll(1)} aria-label="Cuộn phải">
-          ›
+          <ArrowRightIcon />
         </button>
       </div>
     </section>

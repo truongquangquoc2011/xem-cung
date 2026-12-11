@@ -19,7 +19,7 @@ import { QuickFilter } from '../components/QuickFilter';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
-import { LockIcon, PlayIcon } from '../components/UiIcons';
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, LockIcon, PlayIcon, SearchIcon } from '../components/UiIcons';
 import type { MovieDetail, MoviePage, RoomSummary } from '../types';
 import { loadName } from '../utils';
 
@@ -492,7 +492,7 @@ export function MovieBrowsePage() {
           {!loading && error && <p className="error-text">{error}</p>}
           {!loading && !error && data && matchingMovies.length === 0 && (
             <div className="movie-browse-empty">
-              <span aria-hidden="true">⌕</span>
+              <span aria-hidden="true"><SearchIcon /></span>
               <h2>Chưa tìm thấy phim phù hợp</h2>
               <p>Thử đổi từ khóa hoặc bỏ bớt tiêu chí lọc nhé.</p>
             </div>
@@ -535,7 +535,7 @@ export function MovieBrowsePage() {
                     disabled={page <= 1}
                     onClick={() => setPage(page - 1)}
                   >
-                    ← Trước
+                    <ArrowLeftIcon /> Trước
                   </button>
                   <span className="muted">Trang {page} / {data.totalPages}</span>
                   <button
@@ -544,7 +544,7 @@ export function MovieBrowsePage() {
                     disabled={page >= data.totalPages}
                     onClick={() => setPage(page + 1)}
                   >
-                    Sau →
+                    Sau <ArrowRightIcon />
                   </button>
                 </div>
               )}
@@ -569,7 +569,7 @@ export function MovieBrowsePage() {
             <header className="modal-head">
               <h2>Chi tiết phim</h2>
               <button className="btn btn-ghost icon" type="button" onClick={() => setMovieDetail(null)} aria-label="Đóng">
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <div className="modal-body">
@@ -634,7 +634,7 @@ export function MovieBrowsePage() {
                 <span className="room-code-pill">#{pinModalRoom.id}</span>
               </div>
               <button className="btn btn-ghost" type="button" onClick={() => setPinModalRoom(null)} aria-label="Đóng">
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <form className="pin-modal-form" onSubmit={submitPinJoin}>

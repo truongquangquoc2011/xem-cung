@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import type { MovieSummary } from '../types';
+import { CloseIcon } from './UiIcons';
 
 export interface MovieFilters {
   country: string;
@@ -167,7 +168,7 @@ export function MovieFilterDrawer({ filters, matchingCount, onChange, onClose, o
             <p>Chọn tiêu chí để thu hẹp danh sách.</p>
           </div>
           <button className="btn btn-ghost icon" type="button" onClick={onClose} aria-label="Đóng bộ lọc">
-            ✕
+            <CloseIcon />
           </button>
         </header>
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { parseYouTubeId } from '../youtube';
-import { PlayIcon } from './UiIcons';
+import { CloseIcon, PlayIcon } from './UiIcons';
 
 interface Props {
   trailerUrl?: string;
@@ -36,7 +36,7 @@ export function MovieTrailerButton({ trailerUrl, movieTitle }: Props) {
             <header className="modal-head">
               <h2>Trailer · {movieTitle}</h2>
               <button className="btn btn-ghost icon" type="button" onClick={() => setOpen(false)} aria-label="Đóng trailer">
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <div className="movie-trailer-frame">

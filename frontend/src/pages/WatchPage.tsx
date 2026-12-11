@@ -5,7 +5,7 @@ import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { VideoPlayer } from '../components/VideoPlayer';
-import { PlayIcon, SkipForwardIcon } from '../components/UiIcons';
+import { ArrowLeftIcon, CloseIcon, PlayIcon, SkipForwardIcon } from '../components/UiIcons';
 import { formatEpisodeLabel, groupEpisodes, nextEpisode } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { getProgress, isNearEnd, removeProgress, saveProgress } from '../progress';
@@ -271,7 +271,7 @@ export function WatchPage() {
     <div className="watch">
       <header className="watch-top">
         <Link to="/" className="watch-back" aria-label="Về trang chủ">
-          ←
+          <ArrowLeftIcon />
         </Link>
         <Logo />
         <span className="watch-solo-badge">Xem một mình</span>
@@ -422,7 +422,7 @@ export function WatchPage() {
                 }}
                 aria-label="Đóng"
               >
-                ✕
+                <CloseIcon />
               </button>
             </header>
             <form

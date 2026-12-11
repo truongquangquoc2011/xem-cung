@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { MovieSummary } from '../types';
-import { PlayIcon } from './UiIcons';
+import { ArrowLeftIcon, ArrowRightIcon, PlayIcon } from './UiIcons';
 
 interface Props {
   title: string;
@@ -36,7 +36,7 @@ export function PosterRow({ title, items, busyId, ranked = false, onPick }: Prop
       <h2 className="row-title">{title}</h2>
       <div className="row-wrap">
         <button className="row-arrow left" onClick={() => scroll(-1)} aria-label="Cuộn trái">
-          ‹
+          <ArrowLeftIcon />
         </button>
         <div className="row-track" ref={trackRef}>
           {items.map((m, idx) => (
@@ -61,7 +61,7 @@ export function PosterRow({ title, items, busyId, ranked = false, onPick }: Prop
           ))}
         </div>
         <button className="row-arrow right" onClick={() => scroll(1)} aria-label="Cuộn phải">
-          ›
+          <ArrowRightIcon />
         </button>
       </div>
     </section>
