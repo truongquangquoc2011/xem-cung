@@ -5124,13 +5124,35 @@ input:disabled {
 
 .stage.pseudo-fullscreen .episode-picker-drawer,
 .stage:fullscreen .episode-picker-drawer {
-  width: min(390px, 42vw);
+  width: min(720px, 70vw);
   height: 100%;
   max-height: 100%;
   border-radius: 0;
   border-width: 0 0 0 1px;
   box-shadow: -24px 0 60px rgba(0, 0, 0, 0.55);
   animation: episode-drawer-in 0.2s ease-out;
+}
+
+.stage.pseudo-fullscreen .episode-picker-drawer .episode-picker-body,
+.stage:fullscreen .episode-picker-drawer .episode-picker-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.stage.pseudo-fullscreen .episode-picker-drawer .episode-list,
+.stage:fullscreen .episode-picker-drawer .episode-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-height: none;
+  overflow: visible;
+  padding-right: 0;
+}
+
+.stage.pseudo-fullscreen .episode-picker-drawer .ep-btn,
+.stage:fullscreen .episode-picker-drawer .ep-btn {
+  width: 100%;
+  min-width: 0;
 }
 
 @keyframes episode-drawer-in {
