@@ -7,7 +7,7 @@ import { Logo } from '../components/Logo';
 import { MovieLibrary } from '../components/MovieLibrary';
 import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
-import { ChatIcon, HeadphonesIcon, MicIcon, MicOffIcon } from '../components/UiIcons';
+import { ChatIcon, HeadphonesIcon, LockIcon, MicIcon, MicOffIcon } from '../components/UiIcons';
 import { formatEpisodeLabel } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { VoicePanel } from '../components/VoicePanel';
@@ -474,7 +474,10 @@ export function RoomPage() {
       <header className="room-header">
         <Logo />
         <div className="room-pill">
-          <span className="kicker">{room.hasPin || roomMeta?.hasPin ? '🔒 Phòng' : 'Phòng'}</span>
+          <span className="kicker">
+            {room.hasPin || roomMeta?.hasPin ? <LockIcon className="room-inline-icon" /> : null}
+            Phòng
+          </span>
           <strong className="room-pill-title" title={room.roomTitle || roomMeta?.title || id}>
             {room.roomTitle || roomMeta?.title || id}
           </strong>
@@ -541,9 +544,11 @@ export function RoomPage() {
                 : 'Tham gia Voice Chat'
             }
           >
-            <span className="voice-header-icon" aria-hidden="true">
-              {voice.inVoice ? (voice.muted ? <MicOffIcon /> : <MicIcon />) : <HeadphonesIcon />}
-            </span>
+            {voice.inVoice ? (
+              voice.muted ? <MicOffIcon className="voice-header-icon" /> : <MicIcon className="voice-header-icon" />
+            ) : (
+              <HeadphonesIcon className="voice-header-icon" />
+            )}
             <span>{voice.inVoice ? (voice.muted ? 'Đã tắt Mic' : 'Voice ON') : 'Voice Chat'}</span>
           </button>
           <button
@@ -552,7 +557,7 @@ export function RoomPage() {
             aria-pressed={chatOpen}
             title={chatOpen ? 'Chế độ rạp (ẩn chat)' : 'Hiện chat'}
           >
-            <ChatIcon />
+            <ChatIcon className="room-action-icon" />
           </button>
         </div>
       </header>
