@@ -232,6 +232,7 @@ export function WatchPage() {
       navigate(`/room/${room.id}`, {
         state: {
           name: loadName() || undefined,
+          pin: roomPinInput.trim() || undefined,
           initialSource: source,
           initialMovieDetail: detail,
           initialPosition: position,
