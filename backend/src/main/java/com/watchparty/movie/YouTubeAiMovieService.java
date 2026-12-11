@@ -187,7 +187,7 @@ public class YouTubeAiMovieService {
         queries.add(seriesTitle);
         queries.add(seriesTitle + " tập");
         queries.add(seriesTitle + " tập cuối");
-        for (int episodeNumber = 1; episodeNumber <= 100; episodeNumber++) {
+        for (int episodeNumber = 1; episodeNumber <= 60; episodeNumber++) {
             queries.add(seriesTitle + " tập " + episodeNumber);
         }
 

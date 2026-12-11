@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { filterEpisodes, groupEpisodes, groupOfUrl } from '../episodes';
 import type { Episode } from '../types';
 
@@ -18,9 +18,19 @@ export function EpisodePicker({ episodes, playingUrl, disabled, onPick }: Props)
   const groups = useMemo(() => groupEpisodes(episodes), [episodes]);
   const [activeKey, setActiveKey] = useState(() => groupOfUrl(groups, playingUrl)?.key ?? '');
   const [query, setQuery] = useState('');
+  const activeEpisodeRef = useRef<HTMLButtonElement | null>(null);
 
   const active = groups.find((g) => g.key === activeKey) ?? groups[0];
   const shown = useMemo(() => (active ? filterEpisodes(active.episodes, query) : []), [active, query]);
+
+  useEffect(() => {
+    const nextKey = groupOfUrl(groups, playingUrl)?.key;
+    if (nextKey) setActiveKey(nextKey);
+  }, [groups, playingUrl]);
+
+  useEffect(() => {
+    activeEpisodeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [shown, playingUrl]);
 
   if (episodes.length === 0) {
     return <p className="muted">Phim này không có bản phát được trên web.</p>;
@@ -90,6 +100,7 @@ export function EpisodePicker({ episodes, playingUrl, disabled, onPick }: Props)
             return (
               <button
                 key={`${p.versionKey}-${p.index}`}
+                ref={isPlaying ? activeEpisodeRef : undefined}
                 className={`btn ${isPlaying ? 'btn-primary' : 'btn-secondary'} ep-btn`}
                 disabled={disabled || !p.ep.url}
                 title={p.ep.name}

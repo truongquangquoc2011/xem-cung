@@ -34,6 +34,7 @@ export function SourcePicker({
   const [ytActiveQuery, setYtActiveQuery] = useState('');
   const [ytSeriesDetail, setYtSeriesDetail] = useState<MovieDetail | null>(null);
   const [ytSeriesPlayingUrl, setYtSeriesPlayingUrl] = useState('');
+  const [ytSeriesLoading, setYtSeriesLoading] = useState(false);
 
   const [aiQuery, setAiQuery] = useState('');
   const [aiResults, setAiResults] = useState<MovieSummary[]>([]);
@@ -137,6 +138,7 @@ export function SourcePicker({
       setYtResults([]);
       setYtSeriesDetail(null);
       setYtSeriesPlayingUrl(`https://www.youtube.com/watch?v=${videoId}`);
+      setYtSeriesLoading(true);
 
       // Lấy danh sách tập sau, không chặn video đang phát.
       void api.movieDetail(item.id).then((detail) => {
@@ -147,7 +149,8 @@ export function SourcePicker({
           setYtSeriesDetail(detail);
           setYtSeriesPlayingUrl(ep.url);
         }
-      }).catch((err: Error) => setError(err.message));
+      }).catch((err: Error) => setError(err.message))
+        .finally(() => setYtSeriesLoading(false));
       return;
     }
     try {
@@ -299,6 +302,9 @@ export function SourcePicker({
                 }}
               />
             </div>
+          )}
+          {ytSeriesLoading && !ytSeriesDetail && (
+            <p className="source-results-loading">Đang tải danh sách tập…</p>
           )}
         </div>
       )}

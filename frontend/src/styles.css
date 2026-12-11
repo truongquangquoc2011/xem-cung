@@ -5145,13 +5145,25 @@ input:disabled {
 }
 
 .episode-list {
-  max-height: 320px;
+  max-height: 260px;
   overflow-y: auto;
-  padding-right: 4px;
+  padding: 2px 4px 8px 0;
+  scroll-behavior: smooth;
 }
 
 .ep-btn {
   min-width: 84px;
+}
+
+.ep-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  border-style: dashed;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.ep-btn.btn-primary {
+  box-shadow: 0 0 0 2px rgba(229, 35, 47, 0.18);
 }
 
 .ep-single {
@@ -6094,9 +6106,9 @@ input:disabled {
 
   .episode-list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
-    max-height: 260px;
+    max-height: 44dvh;
   }
 
   /* .btn là inline-flex nên không cắt "…" được -> chuyển sang block */
