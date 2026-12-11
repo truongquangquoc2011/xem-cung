@@ -98,7 +98,10 @@ export function SourcePicker({
     setYtLoadingMore(true);
     try {
       const res = await api.searchYouTube(ytActiveQuery, nextPage);
-      setYtResults(res.items);
+      setYtResults((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...res.items.filter((item) => !seen.has(item.id))];
+      });
       setYtPage(nextPage);
       setYtHasMore(res.totalPages > res.page);
     } catch (err) {
@@ -135,8 +138,10 @@ export function SourcePicker({
           return;
         }
         const ep = detail.episodes[0];
-        onLoad({ type: 'youtube', url: parseYouTubeId(ep.url) ?? item.id.slice(3), title: detail.title });
+        const videoId = parseYouTubeId(ep.url) ?? item.id.slice(3);
+        onLoad({ type: 'youtube', url: videoId, title: detail.title });
         setYtSeriesDetail(null);
+        setYtResults([]);
       } catch (err) {
         setError((err as Error).message);
       }

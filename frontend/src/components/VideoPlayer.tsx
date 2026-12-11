@@ -41,7 +41,7 @@ export function VideoPlayer({
   ...callbacks
 }: Props) {
   if (source.type === 'youtube') {
-    return <YouTubePlayer videoId={source.url} {...callbacks} />;
+    return <YouTubePlayer key={source.url} videoId={source.url} {...callbacks} />;
   }
   return (
     <HtmlVideoPlayer
