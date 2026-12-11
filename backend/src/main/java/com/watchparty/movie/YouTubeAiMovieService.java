@@ -9,6 +9,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -160,25 +163,37 @@ public class YouTubeAiMovieService {
         if (seriesTitle.length() < 3) return List.of();
 
         Map<String, MovieSummary> candidateById = new LinkedHashMap<>();
-        List<String> queries = new ArrayList<>(List.of(
-                seriesTitle,
-                seriesTitle + " tập",
-                seriesTitle + " tập 1",
-                seriesTitle + " tập 2",
-                seriesTitle + " tập 3",
-                seriesTitle + " tập 4",
-                seriesTitle + " tập 5",
-                seriesTitle + " tập cuối"));
-        for (int episodeNumber = 10; episodeNumber <= 100; episodeNumber += 10) {
+        List<String> queries = new ArrayList<>();
+        queries.add(seriesTitle);
+        queries.add(seriesTitle + " tập");
+        queries.add(seriesTitle + " tập cuối");
+        for (int episodeNumber = 1; episodeNumber <= 100; episodeNumber++) {
             queries.add(seriesTitle + " tập " + episodeNumber);
         }
-        queries.add(seriesTitle + " tập " + Math.max(1, selectedEpisode - 2));
-        queries.add(seriesTitle + " tập " + Math.max(1, selectedEpisode + 2));
 
-        for (String query : queries) {
-            for (MovieSummary candidate : search(query, 100)) {
-                candidateById.putIfAbsent(candidate.id(), candidate);
+        ExecutorService executor = Executors.newFixedThreadPool(16);
+        try {
+            var tasks = queries.stream()
+                    .map(query -> (java.util.concurrent.Callable<List<MovieSummary>>) () -> search(query, 20))
+                    .toList();
+            try {
+                var futures = executor.invokeAll(tasks, 45, TimeUnit.SECONDS);
+                for (var future : futures) {
+                    if (future.isCancelled()) continue;
+                    try {
+                        for (MovieSummary candidate : future.get()) {
+                            candidateById.putIfAbsent(candidate.id(), candidate);
+                        }
+                    } catch (Exception e) {
+                        log.debug("YouTube series exact-search timeout/query error: {}", e.getMessage());
+                    }
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                log.debug("YouTube series exact-search interrupted");
             }
+        } finally {
+            executor.shutdownNow();
         }
         if (candidateById.isEmpty()) {
             for (MovieSummary candidate : fetchBingYouTubeSearch(seriesTitle, 100)) {
@@ -206,6 +221,17 @@ public class YouTubeAiMovieService {
             episodesByNumber.put(
                     selectedEpisode,
                     new Episode("Tập " + selectedEpisode, "https://www.youtube.com/watch?v=" + selectedId.substring(3))
+            );
+        }
+
+        int maxEpisode = episodesByNumber.keySet().stream()
+                .mapToInt(Integer::intValue)
+                .max()
+                .orElse(selectedEpisode);
+        for (int episodeNumber = 1; episodeNumber <= maxEpisode; episodeNumber++) {
+            episodesByNumber.putIfAbsent(
+                    episodeNumber,
+                    new Episode("Tập " + episodeNumber, "")
             );
         }
 

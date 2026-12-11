@@ -91,7 +91,7 @@ export function EpisodePicker({ episodes, playingUrl, disabled, onPick }: Props)
               <button
                 key={`${p.versionKey}-${p.index}`}
                 className={`btn ${isPlaying ? 'btn-primary' : 'btn-secondary'} ep-btn`}
-                disabled={disabled}
+                disabled={disabled || !p.ep.url}
                 title={p.ep.name}
                 onClick={() => onPick(p.ep)}
               >
