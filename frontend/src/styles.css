@@ -1312,6 +1312,15 @@ input:disabled {
   align-items: center;
 }
 
+.source-search-row {
+  min-width: 0;
+}
+
+.source-search-row input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .source-row.wrap {
   flex-wrap: wrap;
 }
@@ -3593,6 +3602,26 @@ input:disabled {
   padding-right: 4px;
 }
 
+.source-results-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.source-results-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text);
+  font-size: 13px;
+}
+
+.source-results-heading span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .source-yt-card {
   display: flex;
   flex-direction: column;
@@ -5824,7 +5853,7 @@ input:disabled {
 
   .source-picker .tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
     gap: 4px;
     padding: 4px;
@@ -5848,6 +5877,14 @@ input:disabled {
     padding: 10px 12px;
   }
 
+  .source-search-row {
+    gap: 6px;
+  }
+
+  .source-search-row .btn {
+    min-width: 76px;
+  }
+
   .source-row .btn {
     padding: 10px 14px;
   }
@@ -5857,7 +5894,8 @@ input:disabled {
   }
 
   .source-results-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
+    max-height: min(52dvh, 420px);
   }
 
   /* "Đang chiếu": thông báo ẩn vẫn chiếm 1 dòng trống -> chỉ hiện khi có */

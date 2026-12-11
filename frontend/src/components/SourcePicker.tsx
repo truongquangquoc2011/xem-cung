@@ -184,7 +184,7 @@ export function SourcePicker({
 
       {tab === 'youtube' && (
         <div className="source-stack">
-          <form className="source-row" onSubmit={submitYouTube}>
+          <form className="source-row source-search-row" onSubmit={submitYouTube}>
             <input
               value={ytInput}
               onChange={(e) => setYtInput(e.target.value)}
@@ -196,7 +196,7 @@ export function SourcePicker({
             </button>
           </form>
 
-          <form className="source-row" onSubmit={searchYouTube}>
+          <form className="source-row source-search-row" onSubmit={searchYouTube}>
             <input
               value={ytSearchQuery}
               onChange={(e) => setYtSearchQuery(e.target.value)}
@@ -209,8 +209,13 @@ export function SourcePicker({
           </form>
 
           {ytResults.length > 0 && (
-            <div className="source-results-grid">
-              {ytResults.map((item) => (
+            <div className="source-results-section">
+              <div className="source-results-heading">
+                <strong>Kết quả tìm kiếm</strong>
+                <span>{Math.min(ytResults.length, 6)} video</span>
+              </div>
+              <div className="source-results-grid">
+              {ytResults.slice(0, 6).map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -228,6 +233,7 @@ export function SourcePicker({
                   </div>
                 </button>
               ))}
+              </div>
             </div>
           )}
         </div>
