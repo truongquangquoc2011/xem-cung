@@ -1,5 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+type IOSVideo = HTMLVideoElement & {
+  webkitEnterFullscreen?: () => void;
+  webkitExitFullscreen?: () => void;
+  webkitDisplayingFullscreen?: boolean;
+};
+
+function isIOSDevice() {
+  const ua = navigator.userAgent;
+  return /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+}
+
 function lockLandscape() {
   const isMobile = window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 900;
   if (!isMobile) return;
@@ -28,6 +39,7 @@ export function useStageFullscreen<T extends HTMLElement>() {
   const ref = useRef<T>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [pseudo, setPseudo] = useState(false);
+  const nativeVideoRef = useRef<IOSVideo | null>(null);
 
   useEffect(() => {
     const onChange = () => {
@@ -35,11 +47,44 @@ export function useStageFullscreen<T extends HTMLElement>() {
       setIsFullscreen(active);
       if (!active) unlockLandscape();
     };
+    const onNativeEnter = () => setIsFullscreen(true);
+    const onNativeExit = () => {
+      setIsFullscreen(false);
+      unlockLandscape();
+    };
+    const attachVideo = () => {
+      const previous = nativeVideoRef.current;
+      previous?.removeEventListener('webkitbeginfullscreen', onNativeEnter);
+      previous?.removeEventListener('webkitendfullscreen', onNativeExit);
+      const video = ref.current?.querySelector('video') as IOSVideo | null;
+      nativeVideoRef.current = video;
+      video?.addEventListener('webkitbeginfullscreen', onNativeEnter);
+      video?.addEventListener('webkitendfullscreen', onNativeExit);
+    };
+    const observer = new MutationObserver(attachVideo);
     document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
-  }, [pseudo]);
+    attachVideo();
+    if (ref.current) observer.observe(ref.current, { childList: true, subtree: true });
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      observer.disconnect();
+      nativeVideoRef.current?.removeEventListener('webkitbeginfullscreen', onNativeEnter);
+      nativeVideoRef.current?.removeEventListener('webkitendfullscreen', onNativeExit);
+    };
+  }, []);
 
   const toggle = useCallback(() => {
+    const video = ref.current?.querySelector('video') as IOSVideo | null;
+    if (isIOSDevice() && video?.webkitEnterFullscreen) {
+      if (video.webkitDisplayingFullscreen) {
+        video.webkitExitFullscreen?.();
+      } else {
+        video.webkitEnterFullscreen();
+        setIsFullscreen(true);
+        lockLandscape();
+      }
+      return;
+    }
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => undefined);
       unlockLandscape();

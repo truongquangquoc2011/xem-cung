@@ -7,6 +7,7 @@ import { Logo } from '../components/Logo';
 import { MovieLibrary } from '../components/MovieLibrary';
 import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
+import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { VoicePanel } from '../components/VoicePanel';
 import { usePlaybackSync } from '../hooks/usePlaybackSync';
 import { useRoom } from '../hooks/useRoom';
@@ -124,95 +125,12 @@ export function RoomPage() {
   const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
   const [activeSkip, setActiveSkip] = useState<SkipSegment | null>(null);
   const [epModalOpen, setEpModalOpen] = useState(false);
-  const [isFullscreen, setIsFullscreen] = useState(false);
-  const [pseudoFullscreen, setPseudoFullscreen] = useState(false);
   const [relatedMovies, setRelatedMovies] = useState<MovieSummary[]>([]);
   const [relatedLoadingId, setRelatedLoadingId] = useState<string | null>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
+  const { ref: stageRef, isFullscreen, pseudo: pseudoFullscreen, toggle: toggleFullscreen } =
+    useStageFullscreen<HTMLDivElement>();
   const lastChatId = useRef<string | null>(null);
   const initialLoaded = useRef(false);
-
-  useEffect(() => {
-    const onFsChange = () => {
-      const nativeFs = Boolean(document.fullscreenElement);
-      const active = nativeFs || pseudoFullscreen;
-      setIsFullscreen(active);
-      if (!active) {
-        try {
-          (screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
-        } catch {
-          /* ignore */
-        }
-      }
-    };
-    document.addEventListener('fullscreenchange', onFsChange);
-    return () => document.removeEventListener('fullscreenchange', onFsChange);
-  }, [pseudoFullscreen]);
-
-  const lockMobileLandscape = () => {
-    const isMobile =
-      typeof window !== 'undefined' &&
-      (window.matchMedia?.('(pointer: coarse)').matches || window.innerWidth <= 900);
-    if (!isMobile) return;
-    try {
-      void (screen.orientation as unknown as { lock?: (o: string) => Promise<void> })
-        ?.lock?.('landscape')
-        ?.catch(() => undefined);
-    } catch {
-      /* iOS Safari không hỗ trợ orientation.lock, sẽ dùng CSS fallback */
-    }
-  };
-
-  const unlockMobileLandscape = () => {
-    try {
-      (screen.orientation as unknown as { unlock?: () => void })?.unlock?.();
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const toggleFullscreen = () => {
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => undefined);
-      unlockMobileLandscape();
-      setPseudoFullscreen(false);
-      setIsFullscreen(false);
-      return;
-    }
-    if (pseudoFullscreen) {
-      unlockMobileLandscape();
-      setPseudoFullscreen(false);
-      setIsFullscreen(false);
-      return;
-    }
-    const el = stageRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => Promise<void> }) | null;
-    if (el?.requestFullscreen) {
-      el.requestFullscreen()
-        .then(() => {
-          setIsFullscreen(true);
-          lockMobileLandscape();
-        })
-        .catch(() => {
-          setPseudoFullscreen(true);
-          setIsFullscreen(true);
-          lockMobileLandscape();
-        });
-    } else if (el?.webkitRequestFullscreen) {
-      try {
-        void el.webkitRequestFullscreen();
-        setIsFullscreen(true);
-        lockMobileLandscape();
-      } catch {
-        setPseudoFullscreen(true);
-        setIsFullscreen(true);
-        lockMobileLandscape();
-      }
-    } else {
-      setPseudoFullscreen(true);
-      setIsFullscreen(true);
-      lockMobileLandscape();
-    }
-  };
 
   const titleParts = source?.title?.split(' · ') ?? [];
   const movieTitle = rememberedMovie?.title || titleParts[0] || source?.title || '';

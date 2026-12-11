@@ -574,19 +574,21 @@ export function MovieBrowsePage() {
             <div className="modal-body">
               {detailLoading && <div className="spinner" aria-label="Đang tải" />}
               {movieDetail && (
-                <div className="movie-detail">
+                <div className={`movie-detail ${movieDetail.poster ? '' : 'no-poster'}`}>
                   {movieDetail.poster && (
                     <div className="detail-backdrop" style={{ backgroundImage: `url(${movieDetail.poster})` }} aria-hidden="true" />
                   )}
                   {movieDetail.poster && (
                     <img src={movieDetail.poster} alt={movieDetail.title} className="detail-poster" />
                   )}
-                  <div className="detail-info">
+                  <div className="detail-summary">
                     <h3>{movieDetail.title}</h3>
                     {movieDetail.originalTitle && movieDetail.originalTitle !== movieDetail.title && (
                       <p className="detail-original-title">{movieDetail.originalTitle}</p>
                     )}
                     {movieDetail.year && <p className="muted">{movieDetail.year}</p>}
+                  </div>
+                  <div className="detail-info">
                     <MovieMetadata detail={movieDetail} onSelect={filterByMetadata} />
                     {movieDetail.description && <p className="detail-desc">{movieDetail.description}</p>}
                     <MovieTrailerButton trailerUrl={movieDetail.trailerUrl} movieTitle={movieDetail.title} />

@@ -227,19 +227,21 @@ export function MovieLibrary({
           {loading && <div className="spinner" aria-label="Đang tải" />}
 
           {!loading && detail && (
-            <div className="movie-detail">
+            <div className={`movie-detail ${detail.poster ? '' : 'no-poster'}`}>
               {detail.poster && (
                 <div className="detail-backdrop" style={{ backgroundImage: `url(${detail.poster})` }} aria-hidden="true" />
               )}
               {detail.poster && (
                 <img src={detail.poster} alt="" className="detail-poster" />
               )}
-              <div className="detail-info">
+              <div className="detail-summary">
                 <h3>{detail.title}</h3>
                 {detail.originalTitle && detail.originalTitle !== detail.title && (
                   <p className="detail-original-title">{detail.originalTitle}</p>
                 )}
                 {detail.year && <p className="muted">{detail.year}</p>}
+              </div>
+              <div className="detail-info">
                 <MovieMetadata detail={detail} />
                 {detail.description && <p className="detail-desc">{detail.description}</p>}
                 <MovieTrailerButton trailerUrl={detail.trailerUrl} movieTitle={detail.title} />

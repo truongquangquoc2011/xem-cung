@@ -89,7 +89,7 @@ export function QuickFilter({
   return (
     <div
       ref={rootRef}
-      className="quick-filter"
+      className={`quick-filter ${open ? 'quick-filter-open' : ''}`}
       onMouseEnter={openFilter}
       onMouseLeave={scheduleClose}
     >

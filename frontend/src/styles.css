@@ -199,6 +199,7 @@ input:disabled {
   border-radius: 50%;
   border: 1px solid var(--border-strong);
   background: transparent;
+  color: var(--text);
   font-size: 16px;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
@@ -1545,7 +1546,10 @@ input:disabled {
 .movie-detail {
   position: relative;
   display: grid;
-  grid-template-columns: 230px 1fr;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-areas:
+    'poster summary'
+    'poster info';
   gap: 28px;
   padding: 8px;
   isolation: isolate;
@@ -1562,23 +1566,47 @@ input:disabled {
 }
 
 .detail-poster {
+  grid-area: poster;
   width: 100%;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
 }
 
+.detail-summary {
+  grid-area: summary;
+  display: flex;
+  flex-direction: column;
+  align-self: end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.detail-summary h3 {
+  font-size: clamp(24px, 3vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.detail-summary .muted {
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .detail-info {
+  grid-area: info;
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
 }
 
-.detail-info h3 {
-  font-size: clamp(24px, 3vw, 34px);
-  font-weight: 800;
-  line-height: 1.15;
+.movie-detail.no-poster {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'summary'
+    'info';
 }
 
 .detail-original-title {
@@ -2173,6 +2201,22 @@ input:disabled {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.discover-pills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.discover-pills .filter-pill {
+  min-height: 40px;
+  justify-content: center;
+  text-align: center;
+}
+
+.discover-pills .filter-pill.ai-featured {
+  margin-right: 0;
 }
 
 .library-controls {
@@ -4355,6 +4399,14 @@ input:disabled {
   background: #000 !important;
 }
 
+@supports (-webkit-touch-callout: none) {
+  .stage.pseudo-fullscreen {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+  }
+}
+
 /* Khi điện thoại vẫn đang cầm dọc (iOS Safari chặn orientation.lock) -> tự xoay ngang toàn màn hình */
 @media (max-width: 960px) and (orientation: portrait) {
   .stage.pseudo-fullscreen {
@@ -5798,7 +5850,7 @@ input:disabled {
     max-width: 120px;
   }
 
-  .detail-info h3 {
+  .detail-summary h3 {
     font-size: 21px;
   }
 
@@ -6167,6 +6219,93 @@ input:disabled {
   }
 }
 
+@media (min-width: 641px) and (max-width: 1200px) {
+  .topnav-menu-panel {
+    position: fixed;
+    top: 0;
+    right: auto;
+    bottom: 0;
+    left: 0;
+    width: min(460px, 72vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    gap: 18px;
+    padding: 18px 20px 24px;
+    overflow-y: auto;
+    border-radius: 0 20px 20px 0;
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 240ms ease, visibility 240ms;
+  }
+
+  .topnav.mobile-menu-open .topnav-menu-panel {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .nav-mobile-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topnav .topnav-menu-panel .topnav-quick-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .topnav-menu-panel .quick-filter {
+    flex-direction: column;
+  }
+
+  .topnav-menu-panel .quick-filter-open {
+    grid-column: 1 / -1;
+  }
+
+  .topnav-menu-panel .quick-filter-menu {
+    position: static;
+    width: 100%;
+    max-height: none;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+    padding: 8px;
+    border-radius: 10px;
+    box-shadow: none;
+    transform: none;
+    animation: none;
+  }
+
+  .topnav-menu-panel .quick-filter-option {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .nav-menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: block;
+    border: 0;
+    background: rgba(0, 0, 0, 0.62);
+    animation: nav-backdrop-in 180ms ease-out;
+  }
+
+  @keyframes nav-backdrop-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+}
+
 @media (max-width: 640px) {
   .topnav {
     display: flex;
@@ -6238,6 +6377,35 @@ input:disabled {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .topnav-menu-panel .quick-filter {
+    flex-direction: column;
+  }
+
+  .topnav-menu-panel .quick-filter-open {
+    grid-column: 1 / -1;
+  }
+
+  .topnav-menu-panel .quick-filter-menu {
+    position: static;
+    width: 100%;
+    max-height: none;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 6px;
+    padding: 8px;
+    border-radius: 10px;
+    box-shadow: none;
+    transform: none;
+    animation: none;
+  }
+
+  .topnav-menu-panel .quick-filter-option {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
   .topnav-menu-panel .quick-filter-trigger,
   .topnav-menu-panel .quick-category-link {
     padding-inline: 8px;
@@ -6279,6 +6447,28 @@ input:disabled {
 
 /* ---------- iPad and compact laptop layouts ---------- */
 @media (min-width: 641px) and (max-width: 1024px) {
+  .discover-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-inline: -28px;
+    padding: 4px 28px 10px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .discover-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .discover-pills .filter-pill {
+    flex: 0 0 auto;
+    min-width: 132px;
+    scroll-snap-align: start;
+  }
+
   .movie-browse-main {
     padding: 34px 28px 56px;
   }
@@ -6319,12 +6509,132 @@ input:disabled {
   }
 }
 
+@media (min-width: 641px) and (max-width: 900px) {
+  .movie-detail {
+    grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+
 /* ---------- iPhone layouts ---------- */
 @media (max-width: 640px) {
   .nav-menu-toggle,
   .nav-search-toggle {
     width: 44px;
     height: 44px;
+  }
+
+  .discover-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 10px;
+    margin-inline: -16px;
+    padding: 4px 16px 10px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .discover-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .discover-pills .filter-pill {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 44px;
+    min-width: 132px;
+    padding-inline: 8px;
+    white-space: normal;
+    scroll-snap-align: start;
+  }
+
+  .movie-detail {
+    grid-template-columns: minmax(84px, 96px) minmax(0, 1fr);
+    grid-template-areas:
+      'poster summary'
+      'info info';
+    gap: 14px;
+    padding: 0;
+  }
+
+  .movie-detail.no-poster {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'summary'
+      'info';
+  }
+
+  .detail-poster {
+    width: 100%;
+    max-width: none;
+    align-self: start;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+  }
+
+  .detail-summary {
+    align-self: center;
+    gap: 6px;
+  }
+
+  .detail-summary h3 {
+    font-size: clamp(20px, 6vw, 25px);
+    overflow-wrap: anywhere;
+  }
+
+  .detail-original-title {
+    margin-top: 0;
+    font-size: 13px;
+  }
+
+  .detail-info {
+    gap: 14px;
+  }
+
+  .movie-metadata-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+
+  .movie-metadata-row dt {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .movie-metadata-chip {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+  }
+
+  .detail-desc {
+    max-height: none;
+    overflow: visible;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .movie-detail-actions {
+    gap: 10px;
+    margin-top: 0;
+  }
+
+  .movie-detail-actions > .btn,
+  .movie-detail-modal .modal-head .btn.icon {
+    min-height: 44px;
+  }
+
+  .movie-detail-modal .modal-head .btn.icon {
+    width: 44px;
+    flex: 0 0 44px;
+  }
+
+  .movie-detail-modal .modal-body {
+    padding: 14px;
   }
 
   .movie-browse-main {
@@ -6446,5 +6756,91 @@ input:disabled {
 
   .hero-actions .btn {
     min-height: 44px;
+  }
+
+  .hero-actions > .create-room-trigger {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .room-pill {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 6px 8px;
+  }
+
+  .room-pill .room-pill-title {
+    grid-column: 1 / -1;
+  }
+
+  .room-pill-code {
+    grid-column: 1;
+  }
+
+  .room-pill .pill-btn {
+    min-height: 36px;
+    padding-inline: 10px;
+  }
+
+  .room-header .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .voice-header-pill {
+    min-height: 44px;
+  }
+
+  .stage-empty-content {
+    width: 100%;
+    gap: 4px;
+    padding: 12px 14px;
+  }
+
+  .stage-empty-title {
+    font-size: clamp(16px, 5vw, 20px);
+    letter-spacing: 0.02em;
+  }
+
+  .stage-empty-content .muted {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .source-picker .tab {
+    min-width: 0;
+    min-height: 44px;
+    padding-inline: 2px;
+    font-size: 11.5px;
+    line-height: 1.2;
+    white-space: normal;
+  }
+
+  .movie-filter-option {
+    min-height: 44px;
+  }
+
+  .movie-filter-footer {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .movie-filter-footer .btn {
+    min-height: 44px;
+    padding-inline: 12px;
+  }
+
+  .watch-back,
+  .watch-invite {
+    min-height: 44px;
+  }
+
+  .watch-back {
+    width: 44px;
   }
 }

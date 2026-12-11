@@ -13,7 +13,7 @@ import { formatTime, loadName, toVideoSource } from '../utils';
 
 /**
  * Xem một mình: không tạo phòng, không WebSocket — chỉ có trình phát.
- * Tự nhớ tập & giây đang xem để lần sau "Xem tiếp"; muốn rủ bạn thì bấm "Mời bạn xem cùng"
+ * Tự nhớ tập & giây đang xem để lần sau "Xem tiếp"; muốn rủ bạn thì bấm "Tạo phòng"
  * để mở phòng tiếp đúng tập, đúng giây.
  */
 export function WatchPage() {
@@ -170,7 +170,7 @@ export function WatchPage() {
     onError: (msg: string) => setPlayerError(msg),
   };
 
-  /** Rủ bạn: tạo phòng, chép link mời, chuyển sang phòng tiếp tục đúng tập & đúng giây. */
+  /** Tạo phòng, chép link mời, chuyển sang phòng tiếp tục đúng tập & đúng giây. */
   const inviteFriends = async () => {
     if (!detail || !source) return;
     setInviting(true);
@@ -230,13 +230,12 @@ export function WatchPage() {
         <Logo />
         <span className="watch-solo-badge">Xem một mình</span>
         <button className="btn btn-primary watch-invite" onClick={() => void inviteFriends()} disabled={!source || inviting}>
-          👥{' '}
           {inviting ? (
             'Đang mở…'
           ) : (
             <>
-              <span className="lbl-full">Mời bạn xem cùng</span>
-              <span className="lbl-short">Mời bạn</span>
+              <span className="lbl-full">Tạo phòng</span>
+              <span className="lbl-short">Tạo phòng</span>
             </>
           )}
         </button>

@@ -999,7 +999,7 @@ export function HomePage() {
               </button>
             </header>
             <div className="modal-body">
-              <div className="movie-detail">
+              <div className={`movie-detail ${pickedDetail.poster ? '' : 'no-poster'}`}>
                 {pickedDetail.poster && (
                   <div
                     className="detail-backdrop"
@@ -1010,12 +1010,14 @@ export function HomePage() {
                 {pickedDetail.poster && (
                   <img src={pickedDetail.poster} alt="" className="detail-poster" />
                 )}
-                <div className="detail-info">
+                <div className="detail-summary">
                   <h3>{pickedDetail.title}</h3>
                   {pickedDetail.originalTitle && pickedDetail.originalTitle !== pickedDetail.title && (
                     <p className="detail-original-title">{pickedDetail.originalTitle}</p>
                   )}
                   {pickedDetail.year && <p className="muted">{pickedDetail.year}</p>}
+                </div>
+                <div className="detail-info">
                   <MovieMetadata detail={pickedDetail} />
                   {pickedDetail.description && <p className="detail-desc">{pickedDetail.description}</p>}
                   <EpisodePicker
@@ -1052,19 +1054,21 @@ export function HomePage() {
             <div className="modal-body">
               {posterDetailLoading && <div className="spinner" aria-label="Đang tải" />}
               {posterDetail && (
-                <div className="movie-detail">
+                <div className={`movie-detail ${posterDetail.poster ? '' : 'no-poster'}`}>
                   {posterDetail.poster && (
                     <div className="detail-backdrop" style={{ backgroundImage: `url(${posterDetail.poster})` }} aria-hidden="true" />
                   )}
                   {posterDetail.poster && (
                     <img src={posterDetail.poster} alt={posterDetail.title} className="detail-poster" />
                   )}
-                  <div className="detail-info">
+                  <div className="detail-summary">
                     <h3>{posterDetail.title}</h3>
                     {posterDetail.originalTitle && posterDetail.originalTitle !== posterDetail.title && (
                       <p className="detail-original-title">{posterDetail.originalTitle}</p>
                     )}
                     {posterDetail.year && <p className="muted">{posterDetail.year}</p>}
+                  </div>
+                  <div className="detail-info">
                     <MovieMetadata detail={posterDetail} onSelect={filterByMetadata} />
                     {posterDetail.description && <p className="detail-desc">{posterDetail.description}</p>}
                     <MovieTrailerButton trailerUrl={posterDetail.trailerUrl} movieTitle={posterDetail.title} />
