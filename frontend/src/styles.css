@@ -6963,26 +6963,29 @@ input:disabled {
 
   .room-pill {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 8px 10px;
-    padding: 10px;
-    border-radius: 14px;
+    padding: 8px 10px;
+    border-radius: 12px;
   }
 
   .room-pill .room-pill-title {
     grid-column: 1 / -1;
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.2;
   }
 
   .room-pill-code {
     grid-column: 1;
     justify-self: start;
+    font-size: 11px;
   }
 
   .room-pill .pill-btn {
-    min-height: 36px;
-    padding-inline: 10px;
+    min-height: 34px;
+    padding: 6px 9px;
+    font-size: 11.5px;
   }
 
   .room-header .icon-btn {
