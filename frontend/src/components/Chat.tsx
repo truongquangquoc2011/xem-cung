@@ -1,24 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage } from '../types';
 import { colorFor, initials, isEmojiOnly } from '../utils';
-import {
-  ClapIcon,
-  DropletIcon,
-  EyeIcon,
-  FilmIcon,
-  FlameIcon,
-  HeartIcon,
-  SparklesIcon,
-} from './UiIcons';
+import { FilmIcon } from './UiIcons';
 
-const QUICK_REACTIONS = [
-  { value: '😂', label: 'Cười', Icon: SparklesIcon },
-  { value: '😍', label: 'Yêu thích', Icon: HeartIcon },
-  { value: '😮', label: 'Ngạc nhiên', Icon: EyeIcon },
-  { value: '😢', label: 'Buồn', Icon: DropletIcon },
-  { value: '👏', label: 'Vỗ tay', Icon: ClapIcon },
-  { value: '🔥', label: 'Đỉnh', Icon: FlameIcon },
-] as const;
+const QUICK_EMOJI = ['😂', '😍', '😮', '😢', '👏', '🔥'];
 
 interface Props {
   messages: ChatMessage[];
@@ -97,17 +82,9 @@ export function Chat({ messages, myName, memberCount, onSend, disabled }: Props)
       </div>
 
       <div className="emoji-bar">
-        {QUICK_REACTIONS.map(({ value, label, Icon }) => (
-          <button
-            key={value}
-            type="button"
-            className="emoji-btn"
-            disabled={disabled}
-            onClick={() => onSend(value)}
-            title={label}
-            aria-label={label}
-          >
-            <Icon />
+        {QUICK_EMOJI.map((e) => (
+          <button key={e} type="button" className="emoji-btn" disabled={disabled} onClick={() => onSend(e)} title="Thả cảm xúc">
+            {e}
           </button>
         ))}
       </div>
