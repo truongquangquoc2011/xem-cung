@@ -134,7 +134,15 @@ export function SourcePicker({
       try {
         const detail = await api.movieDetail(item.id);
         if (detail.episodes.length > 1) {
+          const ep = detail.episodes[0];
+          const videoId = parseYouTubeId(ep.url) ?? item.id.slice(3);
+          onLoad({
+            type: 'youtube',
+            url: videoId,
+            title: `${detail.title} · ${formatEpisodeLabel(ep.name)}`,
+          });
           setYtSeriesDetail(detail);
+          setYtResults([]);
           return;
         }
         const ep = detail.episodes[0];
