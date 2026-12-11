@@ -33,6 +33,7 @@ export function SourcePicker({
   const [ytHasMore, setYtHasMore] = useState(false);
   const [ytActiveQuery, setYtActiveQuery] = useState('');
   const [ytSeriesDetail, setYtSeriesDetail] = useState<MovieDetail | null>(null);
+  const [ytSeriesPlayingUrl, setYtSeriesPlayingUrl] = useState('');
 
   const [aiQuery, setAiQuery] = useState('');
   const [aiResults, setAiResults] = useState<MovieSummary[]>([]);
@@ -134,7 +135,10 @@ export function SourcePicker({
       try {
         const detail = await api.movieDetail(item.id);
         if (detail.episodes.length > 1) {
-          const ep = detail.episodes[0];
+          const ep =
+            detail.episodes.find((episode) =>
+              episode.url.includes(item.id.slice(3)),
+            ) ?? detail.episodes[0];
           const videoId = parseYouTubeId(ep.url) ?? item.id.slice(3);
           onLoad({
             type: 'youtube',
@@ -142,6 +146,7 @@ export function SourcePicker({
             title: `${detail.title} · ${formatEpisodeLabel(ep.name)}`,
           });
           setYtSeriesDetail(detail);
+          setYtSeriesPlayingUrl(ep.url);
           setYtResults([]);
           return;
         }
@@ -290,7 +295,7 @@ export function SourcePicker({
               </div>
               <EpisodePicker
                 episodes={ytSeriesDetail.episodes}
-                playingUrl={playingUrl}
+                playingUrl={ytSeriesPlayingUrl}
                 disabled={disabled}
                 onPick={(episode) => {
                   const videoId = parseYouTubeId(episode.url);

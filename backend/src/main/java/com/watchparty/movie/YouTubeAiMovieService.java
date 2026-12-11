@@ -139,7 +139,7 @@ public class YouTubeAiMovieService {
                 ? "Phát trực tiếp từ YouTube đồng bộ trong phòng."
                 : "Kênh: " + channel + (duration.isEmpty() ? "" : " · Thời lượng: " + duration);
 
-        List<Episode> episodes = buildYouTubeSeriesEpisodes(id, title, channel);
+        List<Episode> episodes = buildYouTubeSeriesEpisodes(id, title);
 
         return new MovieDetail(
                 id,
@@ -152,20 +152,42 @@ public class YouTubeAiMovieService {
         );
     }
 
-    private List<Episode> buildYouTubeSeriesEpisodes(String selectedId, String selectedTitle, String selectedChannel) {
+    private List<Episode> buildYouTubeSeriesEpisodes(String selectedId, String selectedTitle) {
         Integer selectedEpisode = parseEpisodeNumber(selectedTitle);
         if (selectedEpisode == null) return List.of();
 
         String seriesTitle = stripEpisodePart(selectedTitle);
         if (seriesTitle.length() < 3) return List.of();
 
-        List<MovieSummary> candidates = search(seriesTitle, 50);
-        if (candidates.isEmpty()) candidates = fetchBingYouTubeSearch(seriesTitle, 50);
+        Map<String, MovieSummary> candidateById = new LinkedHashMap<>();
+        List<String> queries = new ArrayList<>(List.of(
+                seriesTitle,
+                seriesTitle + " tập",
+                seriesTitle + " tập 1",
+                seriesTitle + " tập 2",
+                seriesTitle + " tập 3",
+                seriesTitle + " tập 4",
+                seriesTitle + " tập 5",
+                seriesTitle + " tập cuối"));
+        for (int episodeNumber = 10; episodeNumber <= 100; episodeNumber += 10) {
+            queries.add(seriesTitle + " tập " + episodeNumber);
+        }
+        queries.add(seriesTitle + " tập " + Math.max(1, selectedEpisode - 2));
+        queries.add(seriesTitle + " tập " + Math.max(1, selectedEpisode + 2));
+
+        for (String query : queries) {
+            for (MovieSummary candidate : search(query, 100)) {
+                candidateById.putIfAbsent(candidate.id(), candidate);
+            }
+        }
+        if (candidateById.isEmpty()) {
+            for (MovieSummary candidate : fetchBingYouTubeSearch(seriesTitle, 100)) {
+                candidateById.putIfAbsent(candidate.id(), candidate);
+            }
+        }
 
         Map<Integer, Episode> episodesByNumber = new LinkedHashMap<>();
-        String normalizedChannel = normalizeText(selectedChannel);
-
-        for (MovieSummary candidate : candidates) {
+        for (MovieSummary candidate : candidateById.values()) {
             if (!candidate.id().startsWith("yt-")) continue;
             String candidateTitle = candidate.title();
             Integer candidateEpisode = parseEpisodeNumber(candidateTitle);
@@ -173,13 +195,6 @@ public class YouTubeAiMovieService {
 
             String baseCandidateTitle = stripEpisodePart(candidateTitle);
             if (!titlesLikelyMatch(seriesTitle, baseCandidateTitle)) continue;
-            if (!normalizedChannel.isEmpty()
-                    && !normalizeText(candidate.quality()).isEmpty()
-                    && !normalizeText(candidate.quality()).equals(normalizedChannel)
-                    && !normalizeText(candidate.quality()).contains(normalizedChannel)
-                    && !normalizedChannel.contains(normalizeText(candidate.quality()))) {
-                continue;
-            }
 
             episodesByNumber.putIfAbsent(
                     candidateEpisode,
