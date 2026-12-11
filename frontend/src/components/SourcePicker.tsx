@@ -40,6 +40,7 @@ export function SourcePicker({
   const [linkTitle, setLinkTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [libraryInitialDetail, setLibraryInitialDetail] = useState<MovieDetail | null>(null);
 
   useEffect(() => {
     if (tab !== 'ai' || aiLoadedOnce) return;
@@ -171,7 +172,10 @@ export function SourcePicker({
             type="button"
             className="btn btn-secondary small"
             disabled={disabled}
-            onClick={() => setLibraryOpen(true)}
+            onClick={() => {
+              setLibraryInitialDetail(rememberedMovie);
+              setLibraryOpen(true);
+            }}
           >
             <FilmIcon /> Chọn tập ({rememberedMovie.title})
           </button>
@@ -232,7 +236,14 @@ export function SourcePicker({
       {tab === 'library' && (
         <div className="source-row">
           <p className="muted grow">Tìm phim trong kho rồi chiếu cho cả phòng.</p>
-          <button className="btn btn-primary" disabled={disabled} onClick={() => setLibraryOpen(true)}>
+          <button
+            className="btn btn-primary"
+            disabled={disabled}
+            onClick={() => {
+              setLibraryInitialDetail(null);
+              setLibraryOpen(true);
+            }}
+          >
             Mở kho phim
           </button>
         </div>
@@ -307,7 +318,7 @@ export function SourcePicker({
 
       {libraryOpen && (
         <MovieLibrary
-          initialDetail={rememberedMovie}
+          initialDetail={libraryInitialDetail}
           playingUrl={playingUrl}
           onRememberDetail={onRememberMovie}
           onClose={() => setLibraryOpen(false)}
