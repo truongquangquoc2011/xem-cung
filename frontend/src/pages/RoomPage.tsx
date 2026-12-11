@@ -123,6 +123,7 @@ export function RoomPage() {
   const danmakuLaneRef = useRef(0);
   const [showNotice, setShowNotice] = useState(false);
   const [chatOpen, setChatOpen] = useState(true);
+  const [mobilePanel, setMobilePanel] = useState<'voice' | 'chat' | null>(null);
   const [rememberedMovie, setRememberedMovie] = useState<MovieDetail | null>(navState.initialMovieDetail ?? null);
   const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
   const [activeSkip, setActiveSkip] = useState<SkipSegment | null>(null);
@@ -470,7 +471,7 @@ export function RoomPage() {
   const ambient = source?.type === 'youtube' ? `https://i.ytimg.com/vi/${source.url}/hqdefault.jpg` : null;
 
   return (
-    <div className={`room ${chatOpen ? '' : 'theater'}`}>
+    <div className={`room ${chatOpen ? '' : 'theater'} mobile-panel-${mobilePanel ?? 'closed'}`}>
       <header className="room-header">
         <Logo />
         <div className="room-pill">
@@ -526,9 +527,14 @@ export function RoomPage() {
           </div>
           <button
             type="button"
-            className={`voice-header-pill ${voice.inVoice ? 'connected' : ''}`}
+            className={`voice-header-pill ${voice.inVoice ? 'connected' : ''} ${mobilePanel === 'voice' ? 'active' : ''}`}
             disabled={!connected}
             onClick={() => {
+              if (window.matchMedia('(max-width: 960px)').matches) {
+                setMobilePanel((current) => (current === 'voice' ? null : 'voice'));
+                if (!voice.inVoice) void voice.joinVoice();
+                return;
+              }
               if (!voice.inVoice) {
                 void voice.joinVoice();
                 setChatOpen(true);
@@ -537,7 +543,9 @@ export function RoomPage() {
               }
             }}
             title={
-              voice.inVoice
+              mobilePanel === 'voice'
+                ? 'Đóng Voice Chat'
+                : voice.inVoice
                 ? voice.muted
                   ? 'Đang ở Voice (Đã tắt Mic) — bấm để bật Mic'
                   : 'Đang ở Voice (Mic đang bật) — bấm để tắt Mic'
@@ -552,10 +560,22 @@ export function RoomPage() {
             <span>{voice.inVoice ? (voice.muted ? 'Đã tắt Mic' : 'Voice ON') : 'Voice Chat'}</span>
           </button>
           <button
-            className={`icon-btn ${chatOpen ? 'active' : ''}`}
-            onClick={() => setChatOpen((o) => !o)}
-            aria-pressed={chatOpen}
-            title={chatOpen ? 'Chế độ rạp (ẩn chat)' : 'Hiện chat'}
+            className={`icon-btn ${chatOpen || mobilePanel === 'chat' ? 'active' : ''}`}
+            onClick={() => {
+              if (window.matchMedia('(max-width: 960px)').matches) {
+                setMobilePanel((current) => (current === 'chat' ? null : 'chat'));
+                return;
+              }
+              setChatOpen((open) => !open);
+            }}
+            aria-pressed={chatOpen || mobilePanel === 'chat'}
+            title={
+              mobilePanel === 'chat'
+                ? 'Đóng chat'
+                : chatOpen
+                  ? 'Chế độ rạp (ẩn chat)'
+                  : 'Hiện chat'
+            }
           >
             <ChatIcon className="room-action-icon" />
           </button>
@@ -722,7 +742,7 @@ export function RoomPage() {
           )}
         </div>
 
-        {chatOpen && (
+        {(chatOpen || mobilePanel) && (
           <aside className="side-col" aria-label="Kênh thoại và trò chuyện">
             <VoicePanel me={room.me} members={room.members} connected={connected} voice={voice} />
             <Chat

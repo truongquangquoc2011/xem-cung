@@ -3664,6 +3664,11 @@ input:disabled {
   border-color: #23a55a;
 }
 
+.voice-header-pill.active {
+  border-color: #5865f2;
+  background: rgba(88, 101, 242, 0.18);
+}
+
 .voice-header-pill.connected {
   background: rgba(35, 165, 90, 0.18);
   border-color: #23a55a;
@@ -4579,13 +4584,25 @@ input:disabled {
   .side-col {
     border-left: 0;
     border-top: 1px solid var(--border);
-    min-height: 460px;
+    min-height: 0;
     max-height: none;
   }
 
+  .mobile-panel-closed .side-col {
+    display: none;
+  }
+
+  .mobile-panel-voice .side-col .chat {
+    display: none;
+  }
+
+  .mobile-panel-chat .side-col .voice-panel {
+    display: none;
+  }
+
   .side-col .chat {
-    height: 420px;
-    min-height: 360px;
+    height: min(52dvh, 420px);
+    min-height: 300px;
   }
 
 }
