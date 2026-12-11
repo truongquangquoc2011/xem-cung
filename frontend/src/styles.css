@@ -5090,6 +5090,25 @@ input:disabled {
   align-self: flex-start;
 }
 
+.episode-picker-modal {
+  width: min(760px, 100%);
+  max-height: min(82dvh, 720px);
+}
+
+.episode-picker-modal .modal-head > div {
+  min-width: 0;
+}
+
+.episode-picker-modal .modal-head h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.episode-picker-body {
+  overflow-y: auto;
+}
+
 /* =========================================================
    XEM MỘT MÌNH (/xem/:movieId)
    ========================================================= */

@@ -35,6 +35,7 @@ interface Props extends PlayerCallbacks {
   episodeTitle?: string;
   hasEpisodes?: boolean;
   onOpenEpisodes?(): void;
+  episodeLoading?: boolean;
   hasNextEpisode?: boolean;
   onNextEpisode?(): void;
   onToggleFullscreen?(): void;
@@ -70,6 +71,7 @@ export function HtmlVideoPlayer({
   episodeTitle,
   hasEpisodes,
   onOpenEpisodes,
+  episodeLoading = false,
   hasNextEpisode,
   onNextEpisode,
   onToggleFullscreen,
@@ -482,7 +484,12 @@ export function HtmlVideoPlayer({
           {episodeTitle && <p className="cp-ep-title">{episodeTitle}</p>}
         </div>
         {hasEpisodes && onOpenEpisodes && (
-          <button type="button" className="cp-ep-btn" onClick={onOpenEpisodes}>
+          <button
+            type="button"
+            className="cp-ep-btn"
+            onClick={onOpenEpisodes}
+            disabled={episodeLoading}
+          >
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path
                 fill="currentColor"

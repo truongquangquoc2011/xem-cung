@@ -3,8 +3,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, resolveApiUrl } from '../api';
 import { nextEpisode } from '../episodes';
 import { Chat } from '../components/Chat';
+import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
-import { MovieLibrary } from '../components/MovieLibrary';
 import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { ChatIcon, HeadphonesIcon, LockIcon, MicIcon, MicOffIcon } from '../components/UiIcons';
@@ -128,6 +128,7 @@ export function RoomPage() {
   const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
   const [activeSkip, setActiveSkip] = useState<SkipSegment | null>(null);
   const [epModalOpen, setEpModalOpen] = useState(false);
+  const [episodeLoading, setEpisodeLoading] = useState(false);
   const [relatedMovies, setRelatedMovies] = useState<MovieSummary[]>([]);
   const [relatedLoadingId, setRelatedLoadingId] = useState<string | null>(null);
   const { ref: stageRef, isFullscreen, pseudo: pseudoFullscreen, toggle: toggleFullscreen } =
@@ -147,7 +148,37 @@ export function RoomPage() {
 
   const handleNextEpisode = () => {
     if (!nextEp || !rememberedMovie || !connected) return;
-    room.control('load', 0, toVideoSource(nextEp.url, `${rememberedMovie.title} · ${nextEp.name}`));
+    room.control(
+      'load',
+      0,
+      toVideoSource(nextEp.url, `${rememberedMovie.title} · ${formatEpisodeLabel(nextEp.name)}`),
+    );
+  };
+
+  const openEpisodePicker = async () => {
+    if (!source || source.type !== 'video') return;
+    if (rememberedMovie) {
+      setEpModalOpen(true);
+      return;
+    }
+
+    const title = source.title.split(' · ')[0]?.trim();
+    if (!title) return;
+    setEpisodeLoading(true);
+    try {
+      const result = await api.searchMovies(title, 1);
+      const normalize = (value: string) =>
+        value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+      const matched = result.items.find((item) => normalize(item.title) === normalize(title)) ?? result.items[0];
+      if (!matched) throw new Error('Không tìm thấy danh sách tập của phim này.');
+      const detail = await api.movieDetail(matched.id);
+      setRememberedMovie(detail);
+      setEpModalOpen(true);
+    } catch (error) {
+      setPlayerError((error as Error).message);
+    } finally {
+      setEpisodeLoading(false);
+    }
   };
 
   // Tự động tìm các phần tiếp theo / Movie cùng bộ (ví dụ Solo Leveling Phần 2, Movie...)
@@ -609,8 +640,9 @@ export function RoomPage() {
                   onError={setPlayerError}
                   movieTitle={movieTitle}
                   episodeTitle={episodeTitle}
-                  hasEpisodes={Boolean(rememberedMovie && rememberedMovie.episodes.length > 0)}
-                  onOpenEpisodes={() => setEpModalOpen(true)}
+                  hasEpisodes={source?.type === 'video'}
+                  onOpenEpisodes={() => void openEpisodePicker()}
+                  episodeLoading={episodeLoading}
                   hasNextEpisode={Boolean(nextEp)}
                   onNextEpisode={handleNextEpisode}
                   onToggleFullscreen={toggleFullscreen}
@@ -667,17 +699,53 @@ export function RoomPage() {
               </div>
 
               {epModalOpen && (
-                <MovieLibrary
-                  initialDetail={rememberedMovie}
-                  playingUrl={source?.type === 'video' ? source.url : undefined}
-                  onRememberDetail={setRememberedMovie}
-                  onPick={(s, detail) => {
-                    if (detail) setRememberedMovie(detail);
-                    if (connected) room.control('load', 0, s);
-                    setEpModalOpen(false);
-                  }}
-                  onClose={() => setEpModalOpen(false)}
-                />
+                <div
+                  className="modal-backdrop episode-picker-backdrop"
+                  onMouseDown={(event) => event.target === event.currentTarget && setEpModalOpen(false)}
+                >
+                  <section
+                    className="modal episode-picker-modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="episode-picker-title"
+                  >
+                    <header className="modal-head">
+                      <div>
+                        <p className="kicker">DANH SÁCH TẬP</p>
+                        <h2 id="episode-picker-title">{rememberedMovie?.title ?? movieTitle}</h2>
+                      </div>
+                      <button
+                        className="btn btn-ghost icon"
+                        type="button"
+                        onClick={() => setEpModalOpen(false)}
+                        aria-label="Đóng danh sách tập"
+                      >
+                        ✕
+                      </button>
+                    </header>
+                    <div className="modal-body episode-picker-body">
+                      {rememberedMovie && (
+                        <EpisodePicker
+                          episodes={rememberedMovie.episodes}
+                          playingUrl={source?.type === 'video' ? source.url : undefined}
+                          disabled={!connected}
+                          onPick={(episode) => {
+                            if (!connected) return;
+                            room.control(
+                              'load',
+                              0,
+                              toVideoSource(
+                                episode.url,
+                                `${rememberedMovie.title} · ${formatEpisodeLabel(episode.name)}`,
+                              ),
+                            );
+                            setEpModalOpen(false);
+                          }}
+                        />
+                      )}
+                    </div>
+                  </section>
+                </div>
               )}
             </div>
           </div>
