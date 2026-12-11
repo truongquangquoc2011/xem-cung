@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, resolveApiUrl } from '../api';
 import { nextEpisode } from '../episodes';
@@ -698,13 +699,14 @@ export function RoomPage() {
                 ))}
               </div>
 
-              {epModalOpen && (
+              {epModalOpen &&
+                createPortal(
                 <div
                   className="modal-backdrop episode-picker-backdrop"
                   onMouseDown={(event) => event.target === event.currentTarget && setEpModalOpen(false)}
                 >
                   <section
-                    className="modal episode-picker-modal"
+                    className={`modal episode-picker-modal ${isFullscreen ? 'episode-picker-drawer' : ''}`}
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="episode-picker-title"
@@ -745,7 +747,8 @@ export function RoomPage() {
                       )}
                     </div>
                   </section>
-                </div>
+                </div>,
+                document.fullscreenElement ?? stageRef.current ?? document.body,
               )}
             </div>
           </div>
