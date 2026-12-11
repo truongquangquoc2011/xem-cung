@@ -5,6 +5,7 @@ import type { MovieDetail, MovieSummary, VideoSource } from '../types';
 import { toVideoSource } from '../utils';
 import { fetchYouTubeTitle, parseYouTubeId } from '../youtube';
 import { MovieLibrary } from './MovieLibrary';
+import { EpisodePicker } from './EpisodePicker';
 
 type Tab = 'youtube' | 'library' | 'ai' | 'link';
 
@@ -31,6 +32,7 @@ export function SourcePicker({
   const [ytPage, setYtPage] = useState(1);
   const [ytHasMore, setYtHasMore] = useState(false);
   const [ytActiveQuery, setYtActiveQuery] = useState('');
+  const [ytSeriesDetail, setYtSeriesDetail] = useState<MovieDetail | null>(null);
 
   const [aiQuery, setAiQuery] = useState('');
   const [aiResults, setAiResults] = useState<MovieSummary[]>([]);
@@ -125,8 +127,19 @@ export function SourcePicker({
     if (disabled) return;
     setError(null);
     if (item.id.startsWith('yt-')) {
-      const videoId = item.id.slice(3);
-      onLoad({ type: 'youtube', url: videoId, title: item.title });
+      setError(null);
+      try {
+        const detail = await api.movieDetail(item.id);
+        if (detail.episodes.length > 1) {
+          setYtSeriesDetail(detail);
+          return;
+        }
+        const ep = detail.episodes[0];
+        onLoad({ type: 'youtube', url: parseYouTubeId(ep.url) ?? item.id.slice(3), title: detail.title });
+        setYtSeriesDetail(null);
+      } catch (err) {
+        setError((err as Error).message);
+      }
       return;
     }
     try {
@@ -253,6 +266,30 @@ export function SourcePicker({
               ))}
               </div>
               {ytLoadingMore && <p className="source-results-loading">Đang tải thêm video…</p>}
+            </div>
+          )}
+
+          {ytSeriesDetail && ytSeriesDetail.episodes.length > 1 && (
+            <div className="source-youtube-series">
+              <div className="source-results-heading">
+                <strong>{ytSeriesDetail.title}</strong>
+                <span>{ytSeriesDetail.episodes.length} tập</span>
+              </div>
+              <EpisodePicker
+                episodes={ytSeriesDetail.episodes}
+                playingUrl={playingUrl}
+                disabled={disabled}
+                onPick={(episode) => {
+                  const videoId = parseYouTubeId(episode.url);
+                  if (!videoId) return;
+                  onLoad({
+                    type: 'youtube',
+                    url: videoId,
+                    title: `${ytSeriesDetail.title} · ${formatEpisodeLabel(episode.name)}`,
+                  });
+                  setYtSeriesDetail(null);
+                }}
+              />
             </div>
           )}
         </div>

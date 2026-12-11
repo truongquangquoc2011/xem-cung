@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -34,6 +35,10 @@ public class YouTubeAiMovieService {
     private static final Pattern SAFE_VIDEO_ID = Pattern.compile("^[A-Za-z0-9_-]{11}$");
     private static final Pattern AI_TOPIC_KEYWORDS = Pattern.compile(
             "(?iu)(phim\\s*ai|\\bai\\b|3d|tu\\s*tiên|tiên\\s*hiệp|xuyên\\s*không|trùng\\s*sinh|hệ\\s*thống|mạt\\s*thế|huyền\\s*huyễn|cổ\\s*đại|đại\\s*tống|mễ\\s*lạc)");
+    private static final Pattern EPISODE_NUMBER = Pattern.compile(
+            "(?iu)(?:tập|tap|ep(?:isode)?|e|#)\\s*(\\d+(?:[.,]\\d+)?)");
+    private static final Pattern SERIES_NOISE = Pattern.compile(
+            "(?iu)(?:\\b(?:tập|tap|ep(?:isode)?|e)\\b\\s*\\d+(?:[.,]\\d+)?.*$|[-–—|•:]\\s*(?:tập|tap|ep(?:isode)?|e)\\s*\\d+.*$)");
     private static final long CACHE_TTL_MS = Duration.ofMinutes(30).toMillis();
     private static final List<String> DEFAULT_AI_QUERIES = List.of(
             "Mễ Lạc Review phim AI",
@@ -134,6 +139,8 @@ public class YouTubeAiMovieService {
                 ? "Phát trực tiếp từ YouTube đồng bộ trong phòng."
                 : "Kênh: " + channel + (duration.isEmpty() ? "" : " · Thời lượng: " + duration);
 
+        List<Episode> episodes = buildYouTubeSeriesEpisodes(id, title, channel);
+
         return new MovieDetail(
                 id,
                 title,
@@ -141,8 +148,99 @@ public class YouTubeAiMovieService {
                 desc,
                 "YouTube",
                 poster,
-                List.of(new Episode("Full", watchUrl))
+                episodes.isEmpty() ? List.of(new Episode("Full", watchUrl)) : episodes
         );
+    }
+
+    private List<Episode> buildYouTubeSeriesEpisodes(String selectedId, String selectedTitle, String selectedChannel) {
+        Integer selectedEpisode = parseEpisodeNumber(selectedTitle);
+        if (selectedEpisode == null) return List.of();
+
+        String seriesTitle = stripEpisodePart(selectedTitle);
+        if (seriesTitle.length() < 3) return List.of();
+
+        List<MovieSummary> candidates = search(seriesTitle, 50);
+        if (candidates.isEmpty()) candidates = fetchBingYouTubeSearch(seriesTitle, 50);
+
+        Map<Integer, Episode> episodesByNumber = new LinkedHashMap<>();
+        String normalizedChannel = normalizeText(selectedChannel);
+
+        for (MovieSummary candidate : candidates) {
+            if (!candidate.id().startsWith("yt-")) continue;
+            String candidateTitle = candidate.title();
+            Integer candidateEpisode = parseEpisodeNumber(candidateTitle);
+            if (candidateEpisode == null) continue;
+
+            String baseCandidateTitle = stripEpisodePart(candidateTitle);
+            if (!titlesLikelyMatch(seriesTitle, baseCandidateTitle)) continue;
+            if (!normalizedChannel.isEmpty()
+                    && !normalizeText(candidate.quality()).isEmpty()
+                    && !normalizeText(candidate.quality()).equals(normalizedChannel)
+                    && !normalizeText(candidate.quality()).contains(normalizedChannel)
+                    && !normalizedChannel.contains(normalizeText(candidate.quality()))) {
+                continue;
+            }
+
+            episodesByNumber.putIfAbsent(
+                    candidateEpisode,
+                    new Episode("Tập " + candidateEpisode, "https://www.youtube.com/watch?v=" + candidate.id().substring(3))
+            );
+        }
+
+        if (!episodesByNumber.containsKey(selectedEpisode)) {
+            episodesByNumber.put(
+                    selectedEpisode,
+                    new Episode("Tập " + selectedEpisode, "https://www.youtube.com/watch?v=" + selectedId.substring(3))
+            );
+        }
+
+        List<Episode> episodes = new ArrayList<>(episodesByNumber.size());
+        episodesByNumber.entrySet().stream()
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(mapEntry -> episodes.add(mapEntry.getValue()));
+        return episodes.size() >= 2 ? episodes : List.of();
+    }
+
+    private static Integer parseEpisodeNumber(String title) {
+        if (title == null) return null;
+        Matcher matcher = EPISODE_NUMBER.matcher(title);
+        if (!matcher.find()) return null;
+        try {
+            String number = matcher.group(1).replace(',', '.');
+            double value = Double.parseDouble(number);
+            int whole = (int) Math.floor(value);
+            return whole > 0 ? whole : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String stripEpisodePart(String title) {
+        if (title == null) return "";
+        String stripped = SERIES_NOISE.matcher(title.strip()).replaceAll("");
+        stripped = stripped
+                .replaceAll("(?iu)\\s*[\\[|(|【].*(?:tập|tap|ep(?:isode)?).*$", "")
+                .replaceAll("(?iu)\\s+(?:tập|tap|ep(?:isode)?)[^\\d]*\\d+.*$", "")
+                .replaceAll("[\\s\\-–—|•:]+$", "")
+                .strip();
+        return stripped.isEmpty() ? title.strip() : stripped;
+    }
+
+    private static boolean titlesLikelyMatch(String left, String right) {
+        String a = normalizeText(left);
+        String b = normalizeText(right);
+        if (a.isEmpty() || b.isEmpty()) return false;
+        if (a.equals(b)) return true;
+        return a.contains(b) || b.contains(a);
+    }
+
+    private static String normalizeText(String value) {
+        if (value == null) return "";
+        return java.text.Normalizer.normalize(value.toLowerCase(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replaceAll("(?iu)đ", "d")
+                .replaceAll("[^a-z0-9]+", " ")
+                .trim();
     }
 
     private List<MovieSummary> fetchYouTubeSearch(String query, int limit) {
