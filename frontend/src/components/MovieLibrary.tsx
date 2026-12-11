@@ -4,6 +4,7 @@ import { HOT_PERIODS, MOVIE_CATEGORIES, type HotPeriod } from '../constants/movi
 import type { MovieDetail, MoviePage, VideoSource } from '../types';
 import { toVideoSource } from '../utils';
 import { EpisodePicker } from './EpisodePicker';
+import { formatEpisodeLabel } from '../episodes';
 import { MovieMetadata } from './MovieMetadata';
 import { MovieTrailerButton } from './MovieTrailerButton';
 
@@ -252,7 +253,12 @@ export function MovieLibrary({
                   onPick={(ep) => {
                     onRememberDetail?.(detail);
                     onPick(
-                      toVideoSource(ep.url, detail.episodes.length > 1 ? `${detail.title} · ${ep.name}` : detail.title),
+                      toVideoSource(
+                        ep.url,
+                        detail.episodes.length > 1
+                          ? `${detail.title} · ${formatEpisodeLabel(ep.name)}`
+                          : detail.title,
+                      ),
                       detail,
                     );
                   }}

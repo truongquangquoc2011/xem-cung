@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../api';
+import { formatEpisodeLabel } from '../episodes';
 import type { MovieDetail, MovieSummary, VideoSource } from '../types';
 import { toVideoSource } from '../utils';
 import { fetchYouTubeTitle, parseYouTubeId } from '../youtube';
@@ -111,7 +112,14 @@ export function SourcePicker({
       }
       onRememberMovie?.(detail);
       const ep = detail.episodes[0];
-      onLoad(toVideoSource(ep.url, detail.episodes.length > 1 ? `${detail.title} · ${ep.name}` : detail.title));
+      onLoad(
+        toVideoSource(
+          ep.url,
+          detail.episodes.length > 1
+            ? `${detail.title} · ${formatEpisodeLabel(ep.name)}`
+            : detail.title,
+        ),
+      );
     } catch (err) {
       setError((err as Error).message);
     }

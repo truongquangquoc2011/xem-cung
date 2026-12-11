@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
+import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
@@ -1029,7 +1030,9 @@ export function HomePage() {
                         pickedDetail.id,
                         toVideoSource(
                           ep.url,
-                          pickedDetail.episodes.length > 1 ? `${pickedDetail.title} · ${ep.name}` : pickedDetail.title,
+                          pickedDetail.episodes.length > 1
+                            ? `${pickedDetail.title} · ${formatEpisodeLabel(ep.name)}`
+                            : pickedDetail.title,
                         ),
                         pickedDetail,
                       )

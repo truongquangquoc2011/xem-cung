@@ -86,6 +86,12 @@ function makeShortLabel(base: string, num: number | null): string {
   return `Tập ${num}${extra}`;
 }
 
+/** Chuẩn hóa nhãn tập từ nguồn (vd. "Tập 001" -> "Tập 1") cho UI. */
+export function formatEpisodeLabel(name: string): string {
+  const { base } = splitLabel(name);
+  return makeShortLabel(base, parseNumber(base));
+}
+
 /** Gom danh sách tập thành các bản (Vietsub / Thuyết minh / ...), mỗi bản đã sắp thứ tự & bỏ trùng. */
 export function groupEpisodes(episodes: Episode[]): EpisodeGroup[] {
   const groups = new Map<string, EpisodeGroup>();

@@ -5,7 +5,7 @@ import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { VideoPlayer } from '../components/VideoPlayer';
-import { groupEpisodes, nextEpisode } from '../episodes';
+import { formatEpisodeLabel, groupEpisodes, nextEpisode } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { getProgress, isNearEnd, removeProgress, saveProgress } from '../progress';
 import type { MovieDetail, PlayerHandle, SkipSegment } from '../types';
@@ -67,9 +67,10 @@ export function WatchPage() {
 
   const ep = detail && epIndex >= 0 ? detail.episodes[epIndex] : null;
   const multi = (detail?.episodes.length ?? 0) > 1;
+  const episodeLabel = ep ? formatEpisodeLabel(ep.name) : '';
   const source = useMemo(
-    () => (detail && ep ? toVideoSource(ep.url, multi ? `${detail.title} · ${ep.name}` : detail.title) : null),
-    [detail, ep, multi],
+    () => (detail && ep ? toVideoSource(ep.url, multi ? `${detail.title} · ${episodeLabel}` : detail.title) : null),
+    [detail, ep, multi, episodeLabel],
   );
   const next = useMemo(() => (detail && ep ? nextEpisode(detail.episodes, ep.url) : null), [detail, ep]);
 
@@ -88,7 +89,7 @@ export function WatchPage() {
     handleRef.current = null;
     setPlayerError(null);
     setNeedsTap(false);
-    document.title = `${detail.title}${multi && ep ? ` · ${ep.name}` : ''} – Xem Cùng`;
+    document.title = `${detail.title}${multi && ep ? ` · ${episodeLabel}` : ''} – Xem Cùng`;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detail?.id, epIndex]);
 
@@ -263,7 +264,7 @@ export function WatchPage() {
     );
   }
 
-  const meta = [detail?.year, multi && ep ? ep.name : null].filter(Boolean).join(' · ');
+  const meta = [detail?.year, multi && ep ? episodeLabel : null].filter(Boolean).join(' · ');
 
   return (
     <div className="watch">
@@ -296,7 +297,7 @@ export function WatchPage() {
               source={source}
               {...playerCallbacks}
               movieTitle={detail?.title}
-              episodeTitle={multi ? ep?.name : undefined}
+              episodeTitle={multi ? episodeLabel : undefined}
               hasEpisodes={multi}
               onOpenEpisodes={() => {
                 if (isFullscreen) toggleFullscreen();

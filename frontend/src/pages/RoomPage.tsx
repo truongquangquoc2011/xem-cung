@@ -7,6 +7,7 @@ import { Logo } from '../components/Logo';
 import { MovieLibrary } from '../components/MovieLibrary';
 import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
+import { formatEpisodeLabel } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { VoicePanel } from '../components/VoicePanel';
 import { usePlaybackSync } from '../hooks/usePlaybackSync';
@@ -134,7 +135,7 @@ export function RoomPage() {
 
   const titleParts = source?.title?.split(' · ') ?? [];
   const movieTitle = rememberedMovie?.title || titleParts[0] || source?.title || '';
-  const episodeTitle = titleParts.length > 1 ? titleParts[titleParts.length - 1] : '';
+  const episodeTitle = titleParts.length > 1 ? formatEpisodeLabel(titleParts[titleParts.length - 1]) : '';
   // Tập tiếp theo trong CÙNG bản (Vietsub -> Vietsub), sắp theo số tập chứ không theo thứ tự danh sách gốc
   const nextEp = useMemo(
     () =>
