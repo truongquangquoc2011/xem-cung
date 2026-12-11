@@ -190,38 +190,27 @@ export function FlameIcon(props: IconProps) {
   );
 }
 
-export function LaughIcon(props: IconProps) {
+export function HeartIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8 10h.01M16 10h.01M7.5 14c1.1 2.2 2.6 3.2 4.5 3.2s3.4-1 4.5-3.2H7.5Z" />
+      <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z" />
     </Icon>
   );
 }
 
-export function HeartEyesIcon(props: IconProps) {
+export function EyeIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M7.5 9.2c0-1.3 1.1-2.2 2.2-1.4.7.5.8 1.3.3 2l-2.5 2-2.5-2c-.5-.7-.4-1.5.3-2 1.1-.8 2.2.1 2.2 1.4ZM16.5 9.2c0-1.3 1.1-2.2 2.2-1.4.7.5.8 1.3.3 2l-2.5 2-2.5-2c-.5-.7-.4-1.5.3-2 1.1-.8 2.2.1 2.2 1.4ZM8 15c1.2 1.5 2.5 2.2 4 2.2s2.8-.7 4-2.2" />
+      <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
     </Icon>
   );
 }
 
-export function SurprisedIcon(props: IconProps) {
+export function DropletIcon(props: IconProps) {
   return (
     <Icon {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8 9h.01M16 9h.01M12 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z" />
-    </Icon>
-  );
-}
-
-export function SadIcon(props: IconProps) {
-  return (
-    <Icon {...props}>
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8 9h.01M16 9h.01M8 17c1.2-1.6 2.5-2.3 4-2.3s2.8.7 4 2.3" />
+      <path d="M12 2s7 7.1 7 12a7 7 0 0 1-14 0c0-4.9 7-12 7-12Z" />
     </Icon>
   );
 }

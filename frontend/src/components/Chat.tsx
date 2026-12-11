@@ -3,19 +3,19 @@ import type { ChatMessage } from '../types';
 import { colorFor, initials, isEmojiOnly } from '../utils';
 import {
   ClapIcon,
+  DropletIcon,
+  EyeIcon,
   FilmIcon,
   FlameIcon,
-  HeartEyesIcon,
-  LaughIcon,
-  SadIcon,
-  SurprisedIcon,
+  HeartIcon,
+  SparklesIcon,
 } from './UiIcons';
 
 const QUICK_REACTIONS = [
-  { value: '😂', label: 'Cười', Icon: LaughIcon },
-  { value: '😍', label: 'Yêu thích', Icon: HeartEyesIcon },
-  { value: '😮', label: 'Ngạc nhiên', Icon: SurprisedIcon },
-  { value: '😢', label: 'Buồn', Icon: SadIcon },
+  { value: '😂', label: 'Cười', Icon: SparklesIcon },
+  { value: '😍', label: 'Yêu thích', Icon: HeartIcon },
+  { value: '😮', label: 'Ngạc nhiên', Icon: EyeIcon },
+  { value: '😢', label: 'Buồn', Icon: DropletIcon },
   { value: '👏', label: 'Vỗ tay', Icon: ClapIcon },
   { value: '🔥', label: 'Đỉnh', Icon: FlameIcon },
 ] as const;
