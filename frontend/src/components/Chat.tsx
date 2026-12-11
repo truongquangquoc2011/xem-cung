@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage } from '../types';
 import { colorFor, initials, isEmojiOnly } from '../utils';
-import { FilmIcon } from './UiIcons';
 
 const QUICK_EMOJI = ['😂', '😍', '😮', '😢', '👏', '🔥'];
 
@@ -53,7 +52,7 @@ export function Chat({ messages, myName, memberCount, onSend, disabled }: Props)
       >
         {messages.length === 0 && (
           <div className="chat-empty">
-            <FilmIcon />
+            <span aria-hidden="true">🍿</span>
             <p>Chưa có tin nhắn. Chào mọi người đi!</p>
           </div>
         )}
