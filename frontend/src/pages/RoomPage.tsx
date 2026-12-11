@@ -7,6 +7,7 @@ import { Logo } from '../components/Logo';
 import { MovieLibrary } from '../components/MovieLibrary';
 import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
+import { ChatIcon, HeadphonesIcon, MicIcon, MicOffIcon } from '../components/UiIcons';
 import { formatEpisodeLabel } from '../episodes';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { VoicePanel } from '../components/VoicePanel';
@@ -540,7 +541,9 @@ export function RoomPage() {
                 : 'Tham gia Voice Chat'
             }
           >
-            <span>{voice.inVoice ? (voice.muted ? '🔇' : '🎙️') : '🎧'}</span>
+            <span className="voice-header-icon" aria-hidden="true">
+              {voice.inVoice ? (voice.muted ? <MicOffIcon /> : <MicIcon />) : <HeadphonesIcon />}
+            </span>
             <span>{voice.inVoice ? (voice.muted ? 'Đã tắt Mic' : 'Voice ON') : 'Voice Chat'}</span>
           </button>
           <button
@@ -549,7 +552,7 @@ export function RoomPage() {
             aria-pressed={chatOpen}
             title={chatOpen ? 'Chế độ rạp (ẩn chat)' : 'Hiện chat'}
           >
-            💬
+            <ChatIcon />
           </button>
         </div>
       </header>

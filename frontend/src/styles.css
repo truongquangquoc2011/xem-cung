@@ -205,6 +205,30 @@ input:disabled {
   transition: background 0.15s, border-color 0.15s;
 }
 
+.icon-btn > svg,
+.voice-header-icon > svg,
+.voice-btn > svg,
+.voice-title > svg,
+.voice-field > span > svg,
+.voice-member-state > svg,
+.voice-state-icon > svg,
+.voice-peer-vol-label > svg,
+.voice-ctrl-btn > span > svg,
+.voice-test-head strong > svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: 0 0 auto;
+}
+
+.voice-title,
+.voice-field > span,
+.voice-peer-vol-label,
+.voice-test-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .icon-btn:hover,
 .icon-btn.active {
   background: var(--surface-2);

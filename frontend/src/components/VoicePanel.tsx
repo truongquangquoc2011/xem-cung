@@ -2,6 +2,16 @@ import { useState } from 'react';
 import type { useVoiceChat } from '../hooks/useVoiceChat';
 import type { Member } from '../types';
 import { colorFor, initials } from '../utils';
+import {
+  HeadphonesIcon,
+  MicIcon,
+  MicOffIcon,
+  PhoneOffIcon,
+  SettingsIcon,
+  SlidersIcon,
+  SpeakerIcon,
+  SpeakerOffIcon,
+} from './UiIcons';
 
 interface Props {
   me: string | null;
@@ -27,7 +37,9 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
         <div className="voice-title-group">
           <span className={`voice-signal-dot ${voice.inVoice ? 'live' : voiceMembers.length > 0 ? 'active' : ''}`} />
           <div>
-            <h3 className="voice-title">🔊 Kênh thoại phòng</h3>
+            <h3 className="voice-title">
+              <SpeakerIcon /> Kênh thoại phòng
+            </h3>
             <p className="voice-sub">
               {voice.inVoice
                 ? 'Đã kết nối giọng nói · WebRTC'
@@ -47,7 +59,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
             aria-label="Thiết bị âm thanh"
             aria-expanded={devicesOpen}
           >
-            ⚙️
+            <SettingsIcon />
           </button>
           <button
             type="button"
@@ -55,7 +67,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
             onClick={() => setTestOpen((o) => !o)}
             title="Kiểm tra Mic & Loa"
           >
-            🎛️ Test Voice
+            <SlidersIcon /> Test Voice
           </button>
 
           {!voice.inVoice ? (
@@ -65,7 +77,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
               disabled={!connected}
               onClick={() => void voice.joinVoice()}
             >
-              🎧 Tham gia Voice
+              <HeadphonesIcon /> Tham gia Voice
             </button>
           ) : (
             <button
@@ -74,7 +86,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
               onClick={voice.leaveVoice}
               title="Rời kênh thoại"
             >
-              📞 Rời Voice
+              <PhoneOffIcon /> Rời Voice
             </button>
           )}
         </div>
@@ -84,7 +96,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
       {devicesOpen && (
         <div className="voice-devices" aria-label="Thiết bị âm thanh">
           <label className="voice-field">
-            <span>🎤 Đầu vào (Microphone)</span>
+            <span><MicIcon /> Đầu vào (Microphone)</span>
             <select
               value={voice.selectedMicId}
               onChange={(e) => voice.setSelectedMicId(e.target.value)}
@@ -100,7 +112,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
           </label>
 
           <label className="voice-field">
-            <span>🎧 Đầu ra (Loa / Tai nghe)</span>
+            <span><HeadphonesIcon /> Đầu ra (Loa / Tai nghe)</span>
             {voice.canPickSpeaker ? (
               <select value={voice.selectedSpeakerId} onChange={(e) => voice.setSelectedSpeakerId(e.target.value)}>
                 <option value="">Mặc định của hệ thống</option>
@@ -116,7 +128,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
           </label>
 
           <label className="voice-field">
-            <span>🔊 Âm lượng nghe: {voice.outputVolPct}%</span>
+            <span><SpeakerIcon /> Âm lượng nghe: {voice.outputVolPct}%</span>
             <input
               type="range"
               min={0}
@@ -138,7 +150,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
       <div className="voice-members">
         {voiceMembers.length === 0 ? (
           <div className="voice-empty">
-            <span>🎙️</span>
+            <MicIcon />
             <span>Chưa có ai trong kênh thoại. Bấm <strong>Tham gia Voice</strong> hoặc <strong>Test Voice</strong> để thử mic!</span>
           </div>
         ) : (
@@ -165,9 +177,9 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
                     {/* Không ghi "Đang nói" nữa: người đang nói được nhận ra bằng viền xanh sáng quanh avatar */}
                     <span className={`voice-member-state ${!isMe && peerState !== 'connected' ? 'pending' : ''}`}>
                       {isDeafened
-                        ? '🔕 Đã tắt tiếng'
+                        ? 'Đã tắt tiếng'
                         : isMuted
-                          ? '🔇 Đã tắt mic'
+                          ? 'Đã tắt mic'
                           : isMe || peerState === 'connected'
                             ? 'Đã kết nối'
                             : peerState === 'failed'
@@ -177,17 +189,18 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
                   </div>
                   <div className="voice-member-icons">
                     <span className={`voice-state-icon ${isMuted ? 'off' : 'on'}`} title={isMuted ? 'Đã tắt mic' : 'Mic đang bật'}>
-                      {isMuted ? '🔇' : '🎤'}
+                      {isMuted ? <MicOffIcon /> : <MicIcon />}
                     </span>
                     <span className={`voice-state-icon ${isDeafened ? 'off' : 'on'}`} title={isDeafened ? 'Đã tắt loa' : 'Loa đang bật'}>
-                      {isDeafened ? '🔕' : '🎧'}
+                      {isDeafened ? <SpeakerOffIcon /> : <SpeakerIcon />}
                     </span>
                   </div>
                 </div>
                 {!isMe && (
                   <div className="voice-peer-vol" title="Chỉnh âm lượng mic của người này (chỉ áp dụng cho riêng bạn)">
                     <span className="voice-peer-vol-label">
-                      {peerVol === 0 ? '🔇' : peerVol > 100 ? '🔊' : '🔉'} Âm lượng: <strong>{peerVol}%</strong>
+                      {peerVol === 0 ? <SpeakerOffIcon /> : <SpeakerIcon />} Âm lượng:{' '}
+                      <strong>{peerVol}%</strong>
                     </span>
                     <input
                       type="range"
@@ -215,7 +228,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
             onClick={voice.toggleMute}
             title={voice.muted ? 'Bật lại Mic' : 'Tắt Mic'}
           >
-            <span>{voice.muted ? '🔇' : '🎤'}</span>
+            <span>{voice.muted ? <MicOffIcon /> : <MicIcon />}</span>
             <span>{voice.muted ? 'Bật Mic' : 'Tắt Mic'}</span>
           </button>
 
@@ -225,7 +238,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
             onClick={voice.toggleDeafen}
             title={voice.deafened ? 'Bật lại âm thanh kênh thoại' : 'Tắt tiếng kênh thoại (Deafen)'}
           >
-            <span>{voice.deafened ? '🔕' : '🎧'}</span>
+            <span>{voice.deafened ? <SpeakerOffIcon /> : <SpeakerIcon />}</span>
             <span>{voice.deafened ? 'Bật Loa' : 'Tắt Loa'}</span>
           </button>
 
@@ -239,7 +252,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
       {(testOpen || voice.testingMic) && (
         <div className="voice-test-box" aria-label="Kiểm tra giọng nói kiểu Discord">
           <div className="voice-test-head">
-            <strong>🎙️ Kiểm tra giọng nói (Discord Mic Test)</strong>
+            <strong><MicIcon /> Kiểm tra giọng nói (Discord Mic Test)</strong>
             <span className="voice-test-badge">
               {voice.testingMic ? '● Đang thu & phát lại' : 'Sẵn sàng'}
             </span>
@@ -297,7 +310,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
                 className={`voice-btn ${voice.testingMic ? 'leave' : 'join'}`}
                 onClick={() => void voice.toggleTestMic()}
               >
-                {voice.testingMic ? '⏹ Dừng kiểm tra' : '🎙️ Bắt đầu Test Mic'}
+                {voice.testingMic ? 'Dừng kiểm tra' : <><MicIcon /> Bắt đầu Test Mic</>}
               </button>
 
               <button
@@ -306,7 +319,7 @@ export function VoicePanel({ me, members, connected, voice }: Props) {
                 onClick={voice.playTestSpeaker}
                 title="Phát âm báo để kiểm tra loa/tai nghe"
               >
-                🔊 Test Loa
+                <SpeakerIcon /> Test Loa
               </button>
             </div>
 
