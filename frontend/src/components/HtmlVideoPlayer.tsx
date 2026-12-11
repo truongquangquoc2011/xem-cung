@@ -100,6 +100,7 @@ export function HtmlVideoPlayer({
   const [muted, setMuted] = useState(false);
   const [speedIdx, setSpeedIdx] = useState(1);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const lastReportedSeekRef = useRef(-1);
 
   const revealControls = () => {
     setControlsVisible(true);
@@ -337,7 +338,14 @@ export function HtmlVideoPlayer({
     const onSeeking = () => {
       setBuffering(true);
     };
-    const onSeeked = () => setBuffering(false);
+    const onSeeked = () => {
+      setBuffering(false);
+      const nextTime = video.currentTime;
+      if (Math.abs(nextTime - lastReportedSeekRef.current) >= 0.25) {
+        lastReportedSeekRef.current = nextTime;
+        cb.current.onSeek(nextTime, true);
+      }
+    };
     const onError = () => {
       setBuffering(false);
       if (!hls) cb.current.onError('Không phát được video từ link này.');
@@ -393,6 +401,7 @@ export function HtmlVideoPlayer({
     const max = duration > 0 ? duration : (Number.isFinite(v.duration) && v.duration > 0 ? v.duration : Number.MAX_SAFE_INTEGER);
     const clamped = Math.max(0, Math.min(max, rawTarget));
     v.currentTime = clamped;
+    lastReportedSeekRef.current = clamped;
     setCurrentTime(clamped);
     setScrubTime(null);
     cb.current.onSeek(clamped, true);
