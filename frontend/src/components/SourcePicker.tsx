@@ -300,12 +300,12 @@ export function SourcePicker({
                 onPick={(episode) => {
                   const videoId = parseYouTubeId(episode.url);
                   if (!videoId) return;
+                  setYtSeriesPlayingUrl(episode.url);
                   onLoad({
                     type: 'youtube',
                     url: videoId,
                     title: `${ytSeriesDetail.title} · ${formatEpisodeLabel(episode.name)}`,
                   });
-                  setYtSeriesDetail(null);
                 }}
               />
             </div>
