@@ -6767,15 +6767,19 @@ input:disabled {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
     align-items: center;
-    gap: 6px 8px;
+    gap: 8px 10px;
+    padding: 10px;
+    border-radius: 14px;
   }
 
   .room-pill .room-pill-title {
     grid-column: 1 / -1;
+    font-size: 14px;
   }
 
   .room-pill-code {
     grid-column: 1;
+    justify-self: start;
   }
 
   .room-pill .pill-btn {

@@ -27,6 +27,9 @@ export function WatchPage() {
   const [needsTap, setNeedsTap] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [createRoomOpen, setCreateRoomOpen] = useState(false);
+  const [roomTitleInput, setRoomTitleInput] = useState('');
+  const [roomPinInput, setRoomPinInput] = useState('');
 
   const handleRef = useRef<PlayerHandle | null>(null);
   /** Vị trí sẽ tua tới khi trình phát sẵn sàng (xem tiếp). */
@@ -177,7 +180,8 @@ export function WatchPage() {
     const position = Math.floor(handleRef.current?.getTime() ?? lastRef.current.pos);
     try {
       save();
-      const room = await api.createRoom(`Phòng xem ${detail.title}`, '');
+      const roomTitle = roomTitleInput.trim() || `Phòng xem ${detail.title}`;
+      const room = await api.createRoom(roomTitle, roomPinInput.trim());
       try {
         await navigator.clipboard.writeText(`${location.origin}/room/${room.id}`);
       } catch {
@@ -229,7 +233,11 @@ export function WatchPage() {
         </Link>
         <Logo />
         <span className="watch-solo-badge">Xem một mình</span>
-        <button className="btn btn-primary watch-invite" onClick={() => void inviteFriends()} disabled={!source || inviting}>
+        <button
+          className="btn btn-primary watch-invite"
+          onClick={() => setCreateRoomOpen(true)}
+          disabled={!source || inviting}
+        >
           {inviting ? (
             'Đang mở…'
           ) : (
@@ -327,6 +335,95 @@ export function WatchPage() {
       {toast && (
         <div className="toast" role="alert">
           {toast}
+        </div>
+      )}
+
+      {createRoomOpen && (
+        <div
+          className="modal-backdrop create-room-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !inviting) {
+              setCreateRoomOpen(false);
+              setRoomPinInput('');
+            }
+          }}
+        >
+          <section
+            className="modal-card create-room-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="watch-create-room-title"
+          >
+            <header className="create-room-modal-header">
+              <div>
+                <p className="kicker">MỞ PHÒNG CHIẾU CỦA BẠN</p>
+                <h2 id="watch-create-room-title">Tạo phòng xem chung</h2>
+                <p className="muted small">Đặt tên và mã PIN nếu bạn muốn khoá phòng.</p>
+              </div>
+              <button
+                className="btn btn-ghost icon"
+                type="button"
+                disabled={inviting}
+                onClick={() => {
+                  setCreateRoomOpen(false);
+                  setRoomPinInput('');
+                }}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </header>
+            <form
+              className="create-room-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void inviteFriends();
+              }}
+            >
+              <label className="create-room-field" htmlFor="watch-room-title">
+                <span>Tên phòng <small>(tuỳ chọn)</small></span>
+                <input
+                  id="watch-room-title"
+                  value={roomTitleInput}
+                  onChange={(event) => setRoomTitleInput(event.target.value)}
+                  placeholder={detail ? `Phòng xem ${detail.title}` : 'Tên phòng'}
+                  maxLength={50}
+                  autoFocus
+                />
+              </label>
+              <label className="create-room-field" htmlFor="watch-room-pin">
+                <span>Mã PIN <small>(tuỳ chọn)</small></span>
+                <input
+                  id="watch-room-pin"
+                  type="password"
+                  value={roomPinInput}
+                  onChange={(event) => setRoomPinInput(event.target.value)}
+                  placeholder="Đặt PIN để khoá phòng"
+                  maxLength={12}
+                />
+              </label>
+              <footer className="create-room-modal-actions">
+                <button
+                  className="btn btn-ghost"
+                  type="button"
+                  disabled={inviting}
+                  onClick={() => {
+                    setCreateRoomOpen(false);
+                    setRoomPinInput('');
+                  }}
+                >
+                  Huỷ
+                </button>
+                <button className="btn btn-primary" type="submit" disabled={inviting}>
+                  {inviting
+                    ? 'Đang tạo…'
+                    : roomPinInput.trim()
+                      ? 'Tạo phòng khoá PIN'
+                      : 'Tạo phòng'}
+                </button>
+              </footer>
+            </form>
+          </section>
         </div>
       )}
     </div>
