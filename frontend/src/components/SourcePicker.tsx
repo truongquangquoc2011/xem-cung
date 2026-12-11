@@ -23,6 +23,9 @@ export function SourcePicker({
   playingUrl,
   onRememberMovie,
 }: Props) {
+  const [pickerExpanded, setPickerExpanded] = useState(
+    () => typeof window === 'undefined' || window.innerWidth > 640,
+  );
   const [tab, setTab] = useState<Tab>('youtube');
   const [ytInput, setYtInput] = useState('');
   const [ytSearchQuery, setYtSearchQuery] = useState('');
@@ -188,8 +191,23 @@ export function SourcePicker({
   };
 
   return (
-    <section className="source-picker" aria-label="Chọn nội dung">
+    <section
+      className={`source-picker ${pickerExpanded ? 'source-picker-expanded' : ''}`}
+      aria-label="Chọn nội dung"
+    >
       <div className="source-head">
+        <button
+          type="button"
+          className="source-mobile-toggle"
+          aria-expanded={pickerExpanded}
+          onClick={() => setPickerExpanded((expanded) => !expanded)}
+        >
+          <span>
+            <strong>{pickerExpanded ? 'Ẩn phần chọn nội dung' : 'Chọn nội dung'}</strong>
+            <small>{pickerExpanded ? 'Thu gọn để xem phòng rõ hơn' : 'YouTube, kho phim hoặc link video'}</small>
+          </span>
+          <span aria-hidden="true">{pickerExpanded ? '▲' : '▼'}</span>
+        </button>
         <div className="tabs" role="tablist">
           {(
             [
