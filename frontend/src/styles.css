@@ -4600,6 +4600,17 @@ input:disabled {
     display: none;
   }
 
+  .voice-header-pill {
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .voice-header-label {
+    display: none;
+  }
+
   .side-col .chat {
     height: min(52dvh, 420px);
     min-height: 300px;

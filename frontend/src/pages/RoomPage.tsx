@@ -532,7 +532,6 @@ export function RoomPage() {
             onClick={() => {
               if (window.matchMedia('(max-width: 960px)').matches) {
                 setMobilePanel((current) => (current === 'voice' ? null : 'voice'));
-                if (!voice.inVoice) void voice.joinVoice();
                 return;
               }
               if (!voice.inVoice) {
@@ -557,7 +556,9 @@ export function RoomPage() {
             ) : (
               <HeadphonesIcon className="voice-header-icon" />
             )}
-            <span>{voice.inVoice ? (voice.muted ? 'Đã tắt Mic' : 'Voice ON') : 'Voice Chat'}</span>
+            <span className="voice-header-label">
+              {voice.inVoice ? (voice.muted ? 'Đã tắt Mic' : 'Voice ON') : 'Voice Chat'}
+            </span>
           </button>
           <button
             className={`icon-btn ${chatOpen || mobilePanel === 'chat' ? 'active' : ''}`}
