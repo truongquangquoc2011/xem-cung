@@ -786,7 +786,6 @@ export function RoomPage() {
 
           <SourcePicker
             disabled={!connected}
-            rememberedMovie={rememberedMovie}
             playingUrl={source?.type === 'video' ? source.url : undefined}
             onRememberMovie={setRememberedMovie}
             onLoad={(s) => room.control('load', 0, s)}

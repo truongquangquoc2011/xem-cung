@@ -5,14 +5,12 @@ import type { MovieDetail, MovieSummary, VideoSource } from '../types';
 import { toVideoSource } from '../utils';
 import { fetchYouTubeTitle, parseYouTubeId } from '../youtube';
 import { MovieLibrary } from './MovieLibrary';
-import { FilmIcon } from './UiIcons';
 
 type Tab = 'youtube' | 'library' | 'ai' | 'link';
 
 interface Props {
   onLoad(source: VideoSource): void;
   disabled?: boolean;
-  rememberedMovie?: MovieDetail | null;
   playingUrl?: string;
   onRememberMovie?(detail: MovieDetail | null): void;
 }
@@ -21,7 +19,6 @@ interface Props {
 export function SourcePicker({
   onLoad,
   disabled,
-  rememberedMovie = null,
   playingUrl,
   onRememberMovie,
 }: Props) {
@@ -167,19 +164,6 @@ export function SourcePicker({
             </button>
           ))}
         </div>
-        {rememberedMovie && rememberedMovie.episodes.length > 1 && (
-          <button
-            type="button"
-            className="btn btn-secondary small"
-            disabled={disabled}
-            onClick={() => {
-              setLibraryInitialDetail(rememberedMovie);
-              setLibraryOpen(true);
-            }}
-          >
-            <FilmIcon /> Chọn tập ({rememberedMovie.title})
-          </button>
-        )}
       </div>
 
       {tab === 'youtube' && (
