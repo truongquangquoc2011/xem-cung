@@ -132,32 +132,22 @@ export function SourcePicker({
     setError(null);
     if (item.id.startsWith('yt-')) {
       setError(null);
-      try {
-        const detail = await api.movieDetail(item.id);
+      const videoId = item.id.slice(3);
+      onLoad({ type: 'youtube', url: videoId, title: item.title });
+      setYtResults([]);
+      setYtSeriesDetail(null);
+      setYtSeriesPlayingUrl(`https://www.youtube.com/watch?v=${videoId}`);
+
+      // Lấy danh sách tập sau, không chặn video đang phát.
+      void api.movieDetail(item.id).then((detail) => {
         if (detail.episodes.length > 1) {
           const ep =
-            detail.episodes.find((episode) =>
-              episode.url.includes(item.id.slice(3)),
-            ) ?? detail.episodes[0];
-          const videoId = parseYouTubeId(ep.url) ?? item.id.slice(3);
-          onLoad({
-            type: 'youtube',
-            url: videoId,
-            title: `${detail.title} · ${formatEpisodeLabel(ep.name)}`,
-          });
+            detail.episodes.find((episode) => episode.url.includes(videoId)) ??
+            detail.episodes[0];
           setYtSeriesDetail(detail);
           setYtSeriesPlayingUrl(ep.url);
-          setYtResults([]);
-          return;
         }
-        const ep = detail.episodes[0];
-        const videoId = parseYouTubeId(ep.url) ?? item.id.slice(3);
-        onLoad({ type: 'youtube', url: videoId, title: detail.title });
-        setYtSeriesDetail(null);
-        setYtResults([]);
-      } catch (err) {
-        setError((err as Error).message);
-      }
+      }).catch((err: Error) => setError(err.message));
       return;
     }
     try {

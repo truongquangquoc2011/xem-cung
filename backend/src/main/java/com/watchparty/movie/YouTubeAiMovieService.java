@@ -55,6 +55,7 @@ public class YouTubeAiMovieService {
     private final ObjectMapper mapper = new ObjectMapper();
     private final Map<String, CachedList> searchCache = new ConcurrentHashMap<>();
     private final Map<String, MovieSummary> summaryCache = new ConcurrentHashMap<>();
+    private final Map<String, List<Episode>> seriesEpisodeCache = new ConcurrentHashMap<>();
 
     public YouTubeAiMovieService() {
         var client = java.net.http.HttpClient.newBuilder()
@@ -161,6 +162,25 @@ public class YouTubeAiMovieService {
 
         String seriesTitle = stripEpisodePart(selectedTitle);
         if (seriesTitle.length() < 3) return List.of();
+        String cacheKey = normalizeText(seriesTitle);
+        List<Episode> cached = seriesEpisodeCache.get(cacheKey);
+        if (cached != null) {
+            List<Episode> withSelected = new ArrayList<>(cached);
+            boolean selectedExists = withSelected.stream()
+                    .anyMatch(ep -> ep.url().contains(selectedId.substring(3)));
+            if (!selectedExists) {
+                withSelected.add(new Episode("Tập " + selectedEpisode,
+                        "https://www.youtube.com/watch?v=" + selectedId.substring(3)));
+                withSelected.sort((a, b) -> {
+                    Integer aNum = parseEpisodeNumber(a.name());
+                    Integer bNum = parseEpisodeNumber(b.name());
+                    if (aNum == null) return 1;
+                    if (bNum == null) return -1;
+                    return aNum.compareTo(bNum);
+                });
+            }
+            return withSelected;
+        }
 
         Map<String, MovieSummary> candidateById = new LinkedHashMap<>();
         List<String> queries = new ArrayList<>();
@@ -239,7 +259,11 @@ public class YouTubeAiMovieService {
         episodesByNumber.entrySet().stream()
                 .sorted(Map.Entry.comparingByKey())
                 .forEach(mapEntry -> episodes.add(mapEntry.getValue()));
-        return episodes.size() >= 2 ? episodes : List.of();
+        if (episodes.size() >= 2) {
+            seriesEpisodeCache.put(normalizeText(seriesTitle), List.copyOf(episodes));
+            return episodes;
+        }
+        return List.of();
     }
 
     private static Integer parseEpisodeNumber(String title) {
