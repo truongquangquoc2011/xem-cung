@@ -2566,6 +2566,17 @@ input:disabled {
   pointer-events: none;
 }
 
+.discover-pills .filter-pill.ai-featured > .pill-badge-new {
+  top: 0;
+  transform: translateY(-43%);
+}
+
+@media (max-width: 1024px) {
+  .home-discover .discover-pills {
+    padding-top: 8px;
+  }
+}
+
 @media (max-width: 640px) {
   .discover-pills .pill-badge-new,
   .filter-pills .pill-badge-new,
