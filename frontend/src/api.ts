@@ -1,3 +1,4 @@
+import { accountFetch } from './accountTransport';
 import type { MovieDetail, MoviePage, RoomSummary, SkipSegment } from './types';
 
 /** Để trống khi chạy dev (Vite proxy) hoặc khi đóng gói chung 1 container. Khi deploy tách domain: VITE_API_URL=https://api.example.com */
@@ -50,7 +51,7 @@ const detailCache = new Map<string, Promise<MovieDetail>>();
 
 export const api = {
   listOpenRooms: async (signal?: AbortSignal): Promise<RoomSummary[]> => {
-    const response = await fetch('/api/account/rooms', { credentials: 'same-origin', cache: 'no-store', signal });
+    const response = await accountFetch('rooms', undefined, signal);
     if (response.status === 401) throw new Error('Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại để xem danh sách phòng nhé.');
     if (response.status === 404) throw new Error('Máy chủ đang chạy bản cũ, chưa hỗ trợ danh sách phòng. Bạn mở bản mới rồi thử lại nhé.');
     if (!response.ok) throw new Error('Chưa tải được danh sách phòng. Bạn thử làm mới nhé.');

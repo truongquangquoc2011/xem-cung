@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { accountFetch } from './accountTransport';
 import type { WatchProgress } from './progress';
 
 export interface SavedMovie {
@@ -55,13 +56,7 @@ class AccountError extends Error {
 }
 
 async function request(path: string, data?: unknown): Promise<AccountLibrary> {
-  const headers = { 'Content-Type': 'application/json', 'X-XemCung-Account': '1' };
-  const response = await fetch('/api/account/' + path, {
-    ...(data === undefined ? {} : { method: 'POST', body: JSON.stringify(data), headers, keepalive: true }),
-    credentials: 'same-origin',
-    cache: 'no-store',
-    signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(8000) : undefined,
-  });
+  const response = await accountFetch(path, data);
   if (!response.ok) {
     const message = ({
       400: 'Dữ liệu chưa hợp lệ.',

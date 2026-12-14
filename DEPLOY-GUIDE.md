@@ -107,3 +107,18 @@ thành URL localhost của frontend. Backend sẽ ghi thư thử vào thư mục
 mở file `.txt` mới nhất và dán liên kết vào trình duyệt. Không chia sẻ hay commit
 thư thử vì chúng chứa liên kết khôi phục dùng một lần. Outbox local bị bỏ qua
 khi chạy ở chế độ production.
+
+## Bản tải Xem Cùng Desktop
+
+Bản web và bộ cài dùng chung mã frontend; deploy web không tự thay bộ cài.
+Khi chuẩn bị phát hành desktop, cập nhật đồng nhất phiên bản trong
+`desktop/package.json`, lockfile, `Cargo.toml` và `tauri.conf.json`.
+Chạy workflow **Build & Release Desktop App** với tag cùng phiên bản tại
+commit đã deploy, hoặc push tag tương ứng. Workflow chỉ phát hành sau khi
+đã có đủ bộ cài Windows x64 và macOS. Trang tải đọc các tệp đã phát hành
+thực sự, không hiển thị một bản mới khi vẫn chưa có bộ cài.
+
+Từ desktop 3.2.0, app gọi API tài khoản của Xem Cùng qua kết nối HTTPS.
+Dùng cùng tài khoản để xem thư viện, lịch sử và danh sách phòng như trên web.
+Phiên của app tách biệt với trình duyệt và chỉ giữ trong lúc app đang mở,
+không sao chép cookie hay mật khẩu giữa thiết bị.

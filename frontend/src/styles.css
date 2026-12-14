@@ -7539,3 +7539,14 @@ input:disabled {
     border-inline-start: 0; border-top: 1px solid var(--border); width: 100%; margin-block: 0;
   }
 }
+
+.desktop-update {
+  position: fixed; inset: auto 16px 16px auto; z-index: 200;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  max-width: calc(100vw - 32px); padding: 10px 12px;
+  border: 1px solid var(--border-strong); border-radius: 12px;
+  background: var(--surface); color: var(--text);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, .5); font-size: 13px;
+}
+.desktop-update .btn { padding: 6px 9px; font-size: inherit; }
+.desktop-update [role="status"] { width: 100%; color: var(--muted); }

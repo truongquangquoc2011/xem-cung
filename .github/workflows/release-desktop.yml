@@ -9,13 +9,29 @@ on:
       tag:
         description: 'Release tag (vd: v1.0.1)'
         required: true
-        default: 'v1.0.0'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check release tag and app version
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          node -e '
+            const cfg = require("./desktop/src-tauri/tauri.conf.json");
+            if (!/^v\d+\.\d+\.\d+$/.test(process.env.RELEASE_TAG) ||
+                process.env.RELEASE_TAG !== "v" + cfg.version ||
+                cfg.version !== require("./desktop/package.json").version ||
+                !require("fs").readFileSync("./desktop/src-tauri/Cargo.toml", "utf8").includes("version = " + JSON.stringify(cfg.version))) {
+              throw new Error("Release tag must match the desktop app version");
+            }'
   release-windows:
+    needs: validate
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -42,24 +58,23 @@ jobs:
 
       - name: Install Tauri CLI
         working-directory: desktop
-        run: npm install
+        run: npm ci
 
       - name: Build Tauri Windows app
         working-directory: desktop
-        run: npm run build:win
+        run: npm run build:win -- --bundles nsis
 
-      - name: Upload to GitHub Release
-        uses: softprops/action-gh-release@v2
+      - name: Stage Windows installers
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
-          name: Xem Cùng Desktop ${{ github.event.inputs.tag || github.ref_name }}
-          generate_release_notes: true
-          files: |
+          name: desktop-windows
+          if-no-files-found: error
+          path: |
             desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
             desktop/src-tauri/target/release/xem-cung-desktop.exe
 
   release-macos:
-    needs: release-windows
+    needs: validate
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -86,15 +101,46 @@ jobs:
 
       - name: Install Tauri CLI
         working-directory: desktop
-        run: npm install
+        run: npm ci
 
       - name: Build Tauri macOS app (.dmg)
         working-directory: desktop
-        run: npm run build:mac
+        env:
+          APPLE_SIGNING_IDENTITY: "-"
+        run: npm run build:mac -- --bundles dmg
 
-      - name: Upload macOS DMG to GitHub Release
+      - name: Stage macOS installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos
+          if-no-files-found: error
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+
+  publish:
+    needs: [release-windows, release-macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          path: installers
+          merge-multiple: true
+      - name: Verify installers for both platforms
+        run: |
+          test "$(find installers -name '*-setup.exe' | wc -l)" -ge 1
+          test "$(find installers -name xem-cung-desktop.exe | wc -l)" -eq 1
+          test "$(find installers -name '*.dmg' | wc -l)" -ge 1
+      - name: Publish desktop release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name }}
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          target_commitish: ${{ github.sha }}
+          name: Xem Cùng Desktop ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
-            desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            installers/**/*-setup.exe
+            installers/**/xem-cung-desktop.exe
+            installers/**/*.dmg
