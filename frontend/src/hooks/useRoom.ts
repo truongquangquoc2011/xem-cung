@@ -34,6 +34,7 @@ function describeChange(prev: PlaybackState | null, next: PlaybackState, by?: st
 export function useRoom(roomId: string, name: string | null, pin?: string, hostToken?: string) {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [error, setError] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
   const [closedReason, setClosedReason] = useState<string | null>(null);
   const [state, setState] = useState<PlaybackState | null>(null);
   const [roomTitle, setRoomTitle] = useState<string>('');
@@ -110,7 +111,14 @@ export function useRoom(roomId: string, name: string | null, pin?: string, hostT
       });
     };
 
-    client.onWebSocketClose = () => setStatus('reconnecting');
+    client.onWebSocketClose = (event) => {
+      if (event.code === 4001) {
+        setRemoved(true);
+        void client.deactivate();
+        return;
+      }
+      setStatus('reconnecting');
+    };
     client.onStompError = (frame) => setError(frame.headers.message ?? 'Lỗi kết nối');
 
     client.activate();
@@ -122,7 +130,7 @@ export function useRoom(roomId: string, name: string | null, pin?: string, hostT
   }, [roomId, name, pin, hostToken]);
 
   const send = useCallback(
-    (path: 'control' | 'chat' | 'voice/state' | 'voice/signal' | 'close', body: unknown) => {
+    (path: 'control' | 'chat' | 'voice/state' | 'voice/signal' | 'close' | 'members/remove', body: unknown) => {
       const c = clientRef.current;
       if (c?.connected) c.publish({ destination: `/app/room/${roomId}/${path}`, body: JSON.stringify(body) });
     },
@@ -133,6 +141,11 @@ export function useRoom(roomId: string, name: string | null, pin?: string, hostT
     (action: ControlAction, position?: number, source?: VideoSource) => send('control', { action, position, source }),
     [send],
   );
+
+  const removeMember = useCallback((memberId: string) => {
+    setError(null);
+    send('members/remove', { memberId });
+  }, [send]);
 
   const sendChat = useCallback((text: string) => send('chat', { text }), [send]);
 
@@ -164,6 +177,7 @@ export function useRoom(roomId: string, name: string | null, pin?: string, hostT
     status,
     error,
     closedReason,
+    removed,
     clearError: () => setError(null),
     state,
     roomTitle,
@@ -175,6 +189,7 @@ export function useRoom(roomId: string, name: string | null, pin?: string, hostT
     notice,
     control,
     closeRoom,
+    removeMember,
     sendChat,
     sendVoiceState,
     sendVoiceSignal,

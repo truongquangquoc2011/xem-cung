@@ -21,6 +21,15 @@ function Icon({ children, ...props }: IconProps) {
   );
 }
 
+export function UsersIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="9" cy="7" r="3" />
+      <path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 4.2a3 3 0 0 1 0 5.6M18 14.3a4 4 0 0 1 3 3.9V20" />
+    </Icon>
+  );
+}
+
 export function HeadphonesIcon(props: IconProps) {
   return (
     <Icon {...props}>
@@ -203,6 +212,14 @@ export function EyeIcon(props: IconProps) {
     <Icon {...props}>
       <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z" />
       <circle cx="12" cy="12" r="3" />
+    </Icon>
+  );
+}
+
+export function EyeOffIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 3l18 18m-4.1-4.1A11.6 11.6 0 0 1 12 18c-6.5 0-10-6-10-6a15 15 0 0 1 3.6-3.8m4.4-2A11 11 0 0 1 12 6c6.5 0 10 6 10 6a15 15 0 0 1-2.1 2.7m-9.9-4.8a3 3 0 0 0 4.2 4.2" />
     </Icon>
   );
 }

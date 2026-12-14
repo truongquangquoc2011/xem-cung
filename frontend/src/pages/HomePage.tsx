@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAccount } from '../account';
+import { useRoomDisplayName } from '../hooks/useRoomDisplayName';
+import { RoomHub } from '../components/RoomHub';
 import { AccountButton, WatchLaterButton, WatchLaterRow } from '../components/AccountControls';
 import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
-import { CloseIcon, FlameIcon, LockIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
+import { CloseIcon, FlameIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { MovieSearchInput } from '../components/MovieSearchInput';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
@@ -23,8 +25,8 @@ import {
   MOVIE_GENRES,
   type HotPeriod,
 } from '../constants/movies';
-import type { MovieDetail, MovieSummary, RoomSummary, VideoSource } from '../types';
-import { loadName, saveName, toVideoSource } from '../utils';
+import type { MovieDetail, MovieSummary, VideoSource } from '../types';
+import { saveName, toVideoSource } from '../utils';
 
 function pickRandomMovies(movies: MovieSummary[], count: number): MovieSummary[] {
   const shuffled = [...movies];
@@ -76,19 +78,22 @@ interface HomeCategoryFeeds {
 
 export function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const nameRef = useRef<HTMLInputElement>(null);
   const navSearchInputRef = useRef<HTMLInputElement>(null);
   const navSearchControlRef = useRef<HTMLDivElement>(null);
-  const [name, setName] = useState(loadName());
-  const [code, setCode] = useState('');
+  const { username } = useAccount();
+  const { name, setName } = useRoomDisplayName(username);
   const [navSearchOpen, setNavSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roomTitleInput, setRoomTitleInput] = useState('');
   const [roomPinInput, setRoomPinInput] = useState('');
   const [createRoomOpen, setCreateRoomOpen] = useState(false);
-  const [pinModalRoom, setPinModalRoom] = useState<RoomSummary | null>(null);
-  const [joinPinInput, setJoinPinInput] = useState('');
-  const [joinPinError, setJoinPinError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!location.state?.openCreateRoom) return;
+    setCreateRoomOpen(true);
+    navigate(location.pathname + location.search, { replace: true, state: null });
+  }, [location.pathname, location.search, location.state, navigate]);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [popular, setPopular] = useState<MovieSummary[]>([]);
@@ -101,7 +106,6 @@ export function HomePage() {
   });
   const [categoryFeedsLoaded, setCategoryFeedsLoaded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  useAccount();
   const [, setGuestProgressRevision] = useState(0);
   const continueItems = listProgress();
 
@@ -339,7 +343,7 @@ export function HomePage() {
       window.setTimeout(() => nameRef.current?.focus(), 0);
       return null;
     }
-    saveName(n);
+    if (!username) saveName(n);
     return n;
   };
 
@@ -369,46 +373,6 @@ export function HomePage() {
     } catch (e) {
       setError((e as Error).message);
       setBusy(null);
-    }
-  };
-
-  const enterExistingRoom = (room: RoomSummary) => {
-    const n = requireName();
-    if (!n) return;
-    if (room.hasPin) {
-      setJoinPinInput('');
-      setJoinPinError(null);
-      setPinModalRoom(room);
-      return;
-    }
-    navigate(`/room/${room.id}`, { state: { name: n } });
-  };
-
-  const submitPinJoin = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!pinModalRoom) return;
-    const n = requireName();
-    if (!n) return;
-    const candidate = joinPinInput.trim();
-    if (!candidate) {
-      setJoinPinError('Vui lòng nhập mã PIN / mật khẩu phòng.');
-      return;
-    }
-    setBusy('pin-verify');
-    setJoinPinError(null);
-    try {
-      const res = await api.verifyRoomPin(pinModalRoom.id, candidate);
-      setBusy(null);
-      if (!res.ok) {
-        setJoinPinError('Mã PIN / mật khẩu không đúng!');
-        return;
-      }
-      const targetId = pinModalRoom.id;
-      setPinModalRoom(null);
-      navigate(`/room/${targetId}`, { state: { name: n, pin: candidate } });
-    } catch (err) {
-      setBusy(null);
-      setJoinPinError((err as Error).message);
     }
   };
 
@@ -466,24 +430,6 @@ export function HomePage() {
       setBusy(null);
     } catch (e) {
       setError((e as Error).message);
-      setBusy(null);
-    }
-  };
-
-  const join = async (e: FormEvent) => {
-    e.preventDefault();
-    const n = requireName();
-    if (!n) return;
-    const id = code.trim().split('/').pop()?.toUpperCase() ?? '';
-    if (!id) return;
-    setBusy('join');
-    setError(null);
-    try {
-      const room = await api.getRoom(id);
-      setBusy(null);
-      enterExistingRoom(room);
-    } catch {
-      setError(`Không tìm thấy phòng ${id}.`);
       setBusy(null);
     }
   };
@@ -570,18 +516,7 @@ export function HomePage() {
               />
             </div>
           </section>
-          <section className="nav-mobile-section">
-            <p className="nav-mobile-section-title">Vào phòng</p>
-            <form className="nav-join" onSubmit={join}>
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="Mã phòng / link"
-                aria-label="Mã phòng hoặc link mời"
-              />
-              <button className="btn btn-outline" disabled={!!busy || !code.trim()}>
-                Vào phòng
-              </button>
+          <div className="nav-download-wrap">
               {!(
                 window.location.hostname === 'tauri.localhost' ||
                 window.location.protocol === 'tauri:' ||
@@ -592,8 +527,7 @@ export function HomePage() {
                   Tải App
                 </a>
               )}
-            </form>
-          </section>
+          </div>
         </div>
         <div className="nav-search-control" ref={navSearchControlRef}>
           <AccountButton onOpen={() => setNavSearchOpen(false)} />
@@ -629,6 +563,8 @@ export function HomePage() {
             </div>
           )}
         </div>
+        <RoomHub displayName={name} onOpen={() => setNavSearchOpen(false)}
+          onCreate={() => { setError(null); setCreateRoomOpen(true); }} />
         <button
           className="icon-btn nav-menu-toggle"
           type="button"
@@ -724,19 +660,6 @@ export function HomePage() {
                 </button>
               </>
             )}
-            <button
-              type="button"
-              className="btn btn-info-hero create-room-trigger"
-              disabled={!!busy}
-              aria-haspopup="dialog"
-              aria-expanded={createRoomOpen}
-              onClick={() => {
-                setError(null);
-                setCreateRoomOpen(true);
-              }}
-            >
-              + Tạo phòng
-            </button>
           </div>
           {error && !createRoomOpen && <p className="error-text">{error}</p>}
         </div>
@@ -976,6 +899,7 @@ export function HomePage() {
                   placeholder="Đặt PIN để khoá phòng"
                   maxLength={12}
                 />
+                <small>Phòng vẫn hiện trong danh sách; người vào cần nhập đúng PIN.</small>
               </label>
               {error && <p className="error-text">{error}</p>}
               <footer className="create-room-modal-actions">
@@ -1134,48 +1058,6 @@ export function HomePage() {
           Phiên bản web: {import.meta.env.VITE_APP_VERSION}
         </span>
       </footer>
-      {pinModalRoom && (
-        <div className="modal-backdrop" onClick={() => setPinModalRoom(null)}>
-          <div className="modal-card pin-modal-card" onClick={(e) => e.stopPropagation()}>
-            <header className="modal-head">
-              <div>
-                <p className="kicker"><LockIcon className="kicker-icon" /> Phòng Riêng Tư</p>
-                <h3 className="pin-modal-title" title={pinModalRoom.title}>
-                  {pinModalRoom.title}
-                </h3>
-                <span className="room-code-pill">#{pinModalRoom.id}</span>
-              </div>
-              <button className="btn btn-ghost" onClick={() => setPinModalRoom(null)} aria-label="Đóng">
-                <CloseIcon />
-              </button>
-            </header>
-            <form className="pin-modal-form" onSubmit={submitPinJoin}>
-              <p className="muted">Phòng này được bảo vệ bằng mã PIN / mật khẩu. Nhập mã PIN để vào phòng:</p>
-              <input
-                type="password"
-                value={joinPinInput}
-                onChange={(e) => {
-                  setJoinPinInput(e.target.value);
-                  setJoinPinError(null);
-                }}
-                placeholder="Nhập mã PIN / mật khẩu…"
-                autoFocus
-                maxLength={12}
-                aria-label="Nhập mã PIN"
-              />
-              {joinPinError && <p className="error-text">{joinPinError}</p>}
-              <div className="pin-modal-actions">
-                <button type="button" className="btn btn-ghost" onClick={() => setPinModalRoom(null)}>
-                  Huỷ
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={busy === 'pin-verify'}>
-                  {busy === 'pin-verify' ? 'Đang kiểm tra…' : 'Mở khoá & Vào phòng'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

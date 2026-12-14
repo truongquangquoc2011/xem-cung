@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { RoomHub } from '../components/RoomHub';
 import { AccountButton, WatchLaterButton } from '../components/AccountControls';
 import { api } from '../api';
 import {
@@ -21,9 +22,8 @@ import { MovieMetadata } from '../components/MovieMetadata';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { MovieSearchInput } from '../components/MovieSearchInput';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, LockIcon, PlayIcon, SearchIcon } from '../components/UiIcons';
-import type { MovieDetail, MoviePage, RoomSummary } from '../types';
-import { loadName } from '../utils';
+import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, PlayIcon, SearchIcon } from '../components/UiIcons';
+import type { MovieDetail, MoviePage } from '../types';
 
 function readFilters(params: URLSearchParams): MovieFilters {
   return {
@@ -62,14 +62,7 @@ export function MovieBrowsePage() {
   const [personImage, setPersonImage] = useState<{ imageUrl: string; sourceUrl: string } | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<MovieFilters>(filters);
-  const [joinCode, setJoinCode] = useState('');
-  const [joining, setJoining] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [joinError, setJoinError] = useState<string | null>(null);
-  const [pinModalRoom, setPinModalRoom] = useState<RoomSummary | null>(null);
-  const [joinPinInput, setJoinPinInput] = useState('');
-  const [joinPinError, setJoinPinError] = useState<string | null>(null);
-  const [checkingPin, setCheckingPin] = useState(false);
 
   useEffect(() => setQueryInput(query), [query]);
   useEffect(() => {
@@ -181,33 +174,6 @@ export function MovieBrowsePage() {
     setFilterOpen(false);
   };
 
-  const joinRoom = async (event: FormEvent) => {
-    event.preventDefault();
-    const name = loadName().trim();
-    if (!name) {
-      setJoinError('Vui lòng nhập tên ở trang chủ trước khi vào phòng.');
-      return;
-    }
-    const roomId = joinCode.trim().split('/').pop()?.toUpperCase() ?? '';
-    if (!roomId) return;
-    setJoining(true);
-    setJoinError(null);
-    try {
-      const room = await api.getRoom(roomId);
-      if (room.hasPin) {
-        setPinModalRoom(room);
-        setJoinPinInput('');
-        setJoinPinError(null);
-      } else {
-        navigate(`/room/${room.id}`, { state: { name } });
-      }
-    } catch {
-      setJoinError(`Không tìm thấy phòng ${roomId}.`);
-    } finally {
-      setJoining(false);
-    }
-  };
-
   const openMovieDetail = async (id: string) => {
     setMovieDetail(null);
     setDetailLoading(true);
@@ -238,31 +204,6 @@ export function MovieBrowsePage() {
       return;
     }
     navigate(`/movies?${kind}=${encodeURIComponent(value)}`);
-  };
-
-  const submitPinJoin = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!pinModalRoom) return;
-    const name = loadName().trim();
-    const pin = joinPinInput.trim();
-    if (!pin) {
-      setJoinPinError('Vui lòng nhập mã PIN / mật khẩu phòng.');
-      return;
-    }
-    setCheckingPin(true);
-    setJoinPinError(null);
-    try {
-      const result = await api.verifyRoomPin(pinModalRoom.id, pin);
-      if (!result.ok) {
-        setJoinPinError('Mã PIN / mật khẩu không đúng!');
-        return;
-      }
-      navigate(`/room/${pinModalRoom.id}`, { state: { name, pin } });
-    } catch (requestError) {
-      setJoinPinError((requestError as Error).message);
-    } finally {
-      setCheckingPin(false);
-    }
   };
 
   const matchingMovies = sortMovies(
@@ -349,21 +290,7 @@ export function MovieBrowsePage() {
               />
             </div>
           </section>
-          <section className="nav-mobile-section">
-            <p className="nav-mobile-section-title">Vào phòng</p>
-            <form className="nav-join movie-browse-join" onSubmit={joinRoom}>
-              <input
-                value={joinCode}
-                onChange={(event) => {
-                  setJoinCode(event.target.value);
-                  setJoinError(null);
-                }}
-                placeholder="Mã phòng / link"
-                aria-label="Mã phòng hoặc link mời"
-              />
-              <button className="btn btn-outline" disabled={joining || !joinCode.trim()}>
-                {joining ? 'Đang vào…' : 'Vào phòng'}
-              </button>
+          <div className="nav-download-wrap">
               {!(
                 window.location.hostname === 'tauri.localhost' ||
                 window.location.protocol === 'tauri:' ||
@@ -374,10 +301,10 @@ export function MovieBrowsePage() {
                   Tải App
                 </a>
               )}
-            </form>
-          </section>
+          </div>
         </div>
         <AccountButton />
+        <RoomHub />
         <button
           className="icon-btn nav-menu-toggle"
           type="button"
@@ -401,7 +328,6 @@ export function MovieBrowsePage() {
       </nav>
 
       <main className="movie-browse-main">
-        {joinError && <p className="error-text movie-browse-join-error" role="alert">{joinError}</p>}
         <header className="movie-browse-heading">
           {metadataProfileName ? (
             <div className="movie-person-profile">
@@ -631,46 +557,6 @@ export function MovieBrowsePage() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
-      {pinModalRoom && (
-        <div className="modal-backdrop" onClick={() => setPinModalRoom(null)}>
-          <div className="modal-card pin-modal-card" onClick={(event) => event.stopPropagation()}>
-            <header className="modal-head">
-              <div>
-                <p className="kicker"><LockIcon className="kicker-icon" /> Phòng Riêng Tư</p>
-                <h3 className="pin-modal-title" title={pinModalRoom.title}>{pinModalRoom.title}</h3>
-                <span className="room-code-pill">#{pinModalRoom.id}</span>
-              </div>
-              <button className="btn btn-ghost" type="button" onClick={() => setPinModalRoom(null)} aria-label="Đóng">
-                <CloseIcon />
-              </button>
-            </header>
-            <form className="pin-modal-form" onSubmit={submitPinJoin}>
-              <p className="muted">Phòng này được bảo vệ bằng mã PIN / mật khẩu. Nhập mã PIN để vào phòng:</p>
-              <input
-                type="password"
-                value={joinPinInput}
-                onChange={(event) => {
-                  setJoinPinInput(event.target.value);
-                  setJoinPinError(null);
-                }}
-                placeholder="Nhập mã PIN / mật khẩu…"
-                autoFocus
-                maxLength={12}
-                aria-label="Nhập mã PIN"
-              />
-              {joinPinError && <p className="error-text">{joinPinError}</p>}
-              <div className="pin-modal-actions">
-                <button type="button" className="btn btn-ghost" onClick={() => setPinModalRoom(null)}>
-                  Huỷ
-                </button>
-                <button type="submit" className="btn btn-primary" disabled={checkingPin}>
-                  {checkingPin ? 'Đang kiểm tra…' : 'Mở khoá & Vào phòng'}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}

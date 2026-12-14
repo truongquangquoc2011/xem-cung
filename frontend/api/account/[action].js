@@ -1,5 +1,7 @@
 const routes = new Map([
-  ['session', 'GET'], ['register', 'POST'], ['login', 'POST'], ['logout', 'POST'], ['library', 'POST'],
+  ['change-password', 'POST'], ['link-email', 'POST'], ['verify-email', 'POST'],
+  ['forgot-password', 'POST'], ['reset-password', 'POST'],
+  ['session', 'GET'], ['rooms', 'GET'], ['register', 'POST'], ['login', 'POST'], ['logout', 'POST'], ['library', 'POST'],
 ]);
 
 export default async function handler(req, res) {

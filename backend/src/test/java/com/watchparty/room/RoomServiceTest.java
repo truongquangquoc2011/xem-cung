@@ -4,11 +4,21 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 class RoomServiceTest {
 
     private static final VideoSource VIDEO = new VideoSource("youtube", "abcdefghijk", "Test video");
     private static final long ONE_MINUTE = 60_000L;
+
+    @Test
+    void startsWithoutAnyDefaultRooms() {
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.registerBean(RoomService.class, () -> new RoomService());
+            context.refresh();
+            assertTrue(context.getBean(RoomService.class).listDiscoverableRooms().isEmpty());
+        }
+    }
 
     @Test
     void keepsRoomWithMembersWhileVideoIsPlaying() {

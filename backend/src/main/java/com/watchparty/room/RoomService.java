@@ -8,7 +8,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,18 +42,6 @@ public class RoomService {
         this.broker = broker;
     }
 
-    @PostConstruct
-    public void initDefaultRooms() {
-        createPreset("CINEMA", "🍿 Rạp Chung 24/7");
-        createPreset("ANIME1", "⚔️ Hội Cày Anime");
-        createPreset("PHIMVN", "🇻🇳 Rạp Phim Việt");
-        createPreset("PHIMAI", "✦ Động Tiên Hiệp AI");
-    }
-
-    private void createPreset(String id, String title) {
-        rooms.putIfAbsent(id, new Room(id, title, null, true));
-    }
-
     public Room create() {
         return create(null, null);
     }
@@ -85,14 +72,17 @@ public class RoomService {
         }
     }
 
-    public List<RoomSummary> listRooms() {
+    public List<RoomSummary> listDiscoverableRooms() {
         return rooms.values().stream()
                 .sorted(Comparator
                         .comparing((Room r) -> r.memberCount() > 0).reversed()
-                        .thenComparing(Room::isPinned).reversed()
-                        .thenComparingLong(Room::getLastActive).reversed())
+                        .thenComparing(Comparator.comparing(Room::isPinned).reversed())
+                        .thenComparing(Comparator.comparingLong(Room::getLastActive).reversed())
+                        .thenComparing(Room::getId))
                 .limit(24)
                 .map(Room::summary)
+                // Locked rooms can be found, but discovery does not expose what is playing.
+                .map(r -> r.hasPin() ? new RoomSummary(r.id(), r.title(), r.memberCount(), true, r.pinned(), null) : r)
                 .toList();
     }
 

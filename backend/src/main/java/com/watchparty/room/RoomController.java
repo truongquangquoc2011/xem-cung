@@ -1,6 +1,5 @@
 package com.watchparty.room;
 
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -28,11 +27,6 @@ public class RoomController {
     public RoomController(RoomService rooms, AbuseGuard guard) {
         this.rooms = rooms;
         this.guard = guard;
-    }
-
-    @GetMapping("/rooms")
-    public List<RoomSummary> list() {
-        return rooms.listRooms();
     }
 
     @PostMapping("/rooms")

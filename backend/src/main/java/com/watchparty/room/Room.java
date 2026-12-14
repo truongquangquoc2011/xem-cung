@@ -3,9 +3,11 @@ package com.watchparty.room;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -28,6 +30,7 @@ public class Room {
     private final String hostToken;
     private String hostSessionId;
     private final Map<String, Member> members = new LinkedHashMap<>();
+    private final Set<String> removedSessions = new HashSet<>();
     private final Deque<ChatMessage> chat = new ArrayDeque<>();
     private PlaybackState state;
     private volatile long lastActive;
@@ -127,6 +130,9 @@ public class Room {
     }
 
     public synchronized Member join(String sessionId, String name, String candidateHostToken) {
+        if (removedSessions.contains(sessionId)) {
+            throw new IllegalArgumentException("Chủ phòng đã mời bạn ra khỏi phòng");
+        }
         boolean isHost = false;
         if (!pinned && hostToken != null && candidateHostToken != null && !candidateHostToken.isBlank()) {
             byte[] expected = hostToken.getBytes(java.nio.charset.StandardCharsets.UTF_8);
@@ -144,7 +150,25 @@ public class Room {
         return m;
     }
 
+    /** Chỉ kết nối chủ phòng đang tham gia mới có thể mời một khách ra. */
+    public synchronized Member removeMember(String actorId, String targetId) {
+        if (actorId == null || !members.containsKey(actorId) || !isHost(actorId, null)) {
+            throw new IllegalArgumentException("Chỉ chủ phòng mới có quyền mời người khác ra");
+        }
+        if (actorId.equals(targetId)) {
+            throw new IllegalArgumentException("Bạn không thể mời chính mình ra");
+        }
+        Member target = members.get(targetId);
+        if (target == null) return null;
+        if (target.host()) throw new IllegalArgumentException("Không thể mời chủ phòng ra");
+        members.remove(targetId);
+        removedSessions.add(targetId);
+        touch();
+        return target;
+    }
+
     public synchronized Member leave(String sessionId) {
+        removedSessions.remove(sessionId);
         touch();
         if (sessionId != null && sessionId.equals(hostSessionId)) {
             hostSessionId = null;

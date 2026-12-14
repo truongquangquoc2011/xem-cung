@@ -19,9 +19,11 @@ final class AccountRateLimit {
         if (buckets.size() >= 10_000) return false;
         int serverLimit = "register".equals(operation) ? 80 : 600;
         int peerLimit = "register".equals(operation) ? 15 : 100;
-        return take(operation + ":global", serverLimit, now)
-                && take(operation + ":peer:" + peer, peerLimit, now)
-                && take(operation + ":pair:" + peer + ":" + username, 10, now);
+        boolean outboundMail = "forgot-password".equals(operation) || "link-email".equals(operation);
+        return take(operation + ":global", outboundMail ? 80 : serverLimit, now)
+                && take(operation + ":peer:" + peer, outboundMail ? 12 : peerLimit, now)
+                && take(operation + ":pair:" + peer + ":" + username, outboundMail ? 4 : 10, now)
+                && (!outboundMail || take(operation + ":account:" + username, 4, now));
     }
 
     private boolean take(String key, int limit, long now) {

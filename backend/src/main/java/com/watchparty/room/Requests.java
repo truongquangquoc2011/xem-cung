@@ -18,6 +18,9 @@ public final class Requests {
     public record CloseRoom(String hostToken) {
     }
 
+    public record RemoveMember(String memberId) {
+    }
+
     public record Chat(String text) {
     }
 

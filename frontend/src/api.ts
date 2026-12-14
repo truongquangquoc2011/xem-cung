@@ -49,7 +49,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const detailCache = new Map<string, Promise<MovieDetail>>();
 
 export const api = {
-  listRooms: () => request<RoomSummary[]>('/api/rooms'),
+  listOpenRooms: async (signal?: AbortSignal): Promise<RoomSummary[]> => {
+    const response = await fetch('/api/account/rooms', { credentials: 'same-origin', cache: 'no-store', signal });
+    if (response.status === 401) throw new Error('Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại để xem danh sách phòng nhé.');
+    if (response.status === 404) throw new Error('Máy chủ đang chạy bản cũ, chưa hỗ trợ danh sách phòng. Bạn mở bản mới rồi thử lại nhé.');
+    if (!response.ok) throw new Error('Chưa tải được danh sách phòng. Bạn thử làm mới nhé.');
+    return response.json();
+  },
   createRoom: (title?: string, pin?: string) =>
     request<RoomSummary>('/api/rooms', {
       method: 'POST',

@@ -8,10 +8,11 @@ import { MovieMetadata } from '../components/MovieMetadata';
 import { VideoPlayer } from '../components/VideoPlayer';
 import { ArrowLeftIcon, CloseIcon, PlayIcon, SkipForwardIcon } from '../components/UiIcons';
 import { formatEpisodeLabel, groupEpisodes, nextEpisode } from '../episodes';
+import { useRoomDisplayName } from '../hooks/useRoomDisplayName';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { getProgress, isNearEnd, removeProgress, saveProgress } from '../progress';
 import type { MovieDetail, PlayerHandle, SkipSegment } from '../types';
-import { formatTime, loadName, toVideoSource } from '../utils';
+import { formatTime, toVideoSource } from '../utils';
 
 /**
  * Xem một mình: không tạo phòng, không WebSocket — chỉ có trình phát.
@@ -20,6 +21,7 @@ import { formatTime, loadName, toVideoSource } from '../utils';
  */
 export function WatchPage() {
   const { ready: accountReady, username } = useAccount();
+  const { name: roomName, setName: setRoomName } = useRoomDisplayName(username);
   const { movieId = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -219,7 +221,7 @@ export function WatchPage() {
 
   /** Tạo phòng, chép link mời, chuyển sang phòng tiếp tục đúng tập & đúng giây. */
   const inviteFriends = async () => {
-    if (!detail || !source) return;
+    if (!detail || !source || (username && !roomName.trim())) return;
     setInviting(true);
     const position = Math.floor(handleRef.current?.getTime() ?? lastRef.current.pos);
     try {
@@ -233,7 +235,7 @@ export function WatchPage() {
       }
       navigate(`/room/${room.id}`, {
         state: {
-          name: loadName() || undefined,
+          name: roomName.trim() || undefined,
           pin: roomPinInput.trim() || undefined,
           initialSource: source,
           initialMovieDetail: detail,
@@ -435,6 +437,11 @@ export function WatchPage() {
                 void inviteFriends();
               }}
             >
+              {username && <label className="create-room-field" htmlFor="watch-room-name">
+                Tên của bạn
+                <input id="watch-room-name" value={roomName} onChange={(event) => setRoomName(event.target.value)}
+                  maxLength={30} required />
+              </label>}
               <label className="create-room-field" htmlFor="watch-room-title">
                 <span>Tên phòng <small>(tuỳ chọn)</small></span>
                 <input
@@ -456,6 +463,7 @@ export function WatchPage() {
                   placeholder="Đặt PIN để khoá phòng"
                   maxLength={12}
                 />
+                <small>Phòng vẫn hiện trong danh sách; người vào cần nhập đúng PIN.</small>
               </label>
               <footer className="create-room-modal-actions">
                 <button

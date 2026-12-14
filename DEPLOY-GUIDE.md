@@ -42,7 +42,7 @@ npx wrangler deploy
    - `ALLOWED_ORIGINS` = `*` *(sau khi deploy xong Vercel ở Phần 3, bạn có thể đổi thành link Vercel thật, ví dụ `https://xem-cung.vercel.app`)*
 5. Bấm **Deploy** và chờ build xong (~3–5 phút).
 6. Copy URL Backend (ví dụ `https://xem-cung-api.onrender.com` hoặc `https://xxx.koyeb.app`).
-   - Kiểm tra nhanh bằng cách mở `https://<URL-BACKEND>/api/rooms` thấy trả về JSON danh sách phòng là OK!
+   - Kiểm tra nhanh bằng cách mở `https://<URL-BACKEND>/api/time` thấy trả về thời gian của server là OK!
 
 ---
 
@@ -85,3 +85,25 @@ Cookie đăng nhập là Secure/HttpOnly, chỉ qua HTTPS. Không đổi CORS đ
 Kiểm tra trên bản live: tạo hai tài khoản thử riêng, xác nhận lưu phim và đăng nhập lại ở cửa sổ ẩn danh,
 rồi kiểm tra dữ liệu không lẫn nhau và khách vẫn vào phòng qua link. Không chuyển file tài khoản thử dưới local lên production.
 Nếu cần tắt: bỏ hoặc đặt `APP_ACCOUNTS_ENABLED=false` rồi deploy lại backend. Dữ liệu PostgreSQL không bị xóa.
+
+## Đổi mật khẩu và email khôi phục
+
+Đổi mật khẩu có sẵn khi tài khoản bật và yêu cầu mật khẩu hiện tại. Để dùng
+quên mật khẩu, người dùng hiện tại phải đăng nhập, thêm email và xác minh email
+trước. Liên kết không chứa mật khẩu, chỉ dùng một lần. Đổi/đặt lại mật khẩu sẽ
+hủy các phiên cũ của tài khoản đó; dữ liệu phim không bị xóa.
+
+Render: để bật gửi email ngoài production, dùng tên miền gửi đã xác minh
+trong Resend và lưu các biến sau trong **Environment** (không đưa khóa vào Git):
+
+- `APP_ACCOUNTS_MAIL_API_KEY`: khóa gửi email của Resend.
+- `APP_ACCOUNTS_MAIL_FROM`: ví dụ `Xem Cùng <support@your-verified-domain.example>`.
+- `APP_ACCOUNTS_PUBLIC_ORIGIN`: URL HTTPS của frontend, ví dụ `https://xem-cung.vercel.app`.
+
+Không cần tạo dịch vụ Supabase khác. Giao diện tự ẩn phần email nếu backend
+chưa có cấu hình gửi. Email thật không được gửi trong bản thử local: đặt
+`APP_ACCOUNTS_LOCAL_OUTBOX` thành thư mục riêng và `APP_ACCOUNTS_PUBLIC_ORIGIN`
+thành URL localhost của frontend. Backend sẽ ghi thư thử vào thư mục đó;
+mở file `.txt` mới nhất và dán liên kết vào trình duyệt. Không chia sẻ hay commit
+thư thử vì chúng chứa liên kết khôi phục dùng một lần. Outbox local bị bỏ qua
+khi chạy ở chế độ production.

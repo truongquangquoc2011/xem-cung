@@ -36,9 +36,11 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     private String[] allowedOrigins;
 
     private final StompSecurityInterceptor securityInterceptor;
+    private final RoomSocketSessions roomSocketSessions;
 
-    public WebSocketConfig(StompSecurityInterceptor securityInterceptor) {
+    public WebSocketConfig(StompSecurityInterceptor securityInterceptor, RoomSocketSessions roomSocketSessions) {
         this.securityInterceptor = securityInterceptor;
+        this.roomSocketSessions = roomSocketSessions;
     }
 
     @Override
@@ -66,6 +68,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void configureWebSocketTransport(WebSocketTransportRegistration registration) {
         // Tin nhắn lớn nhất ~ SDP của WebRTC; chặn client gửi khối dữ liệu khổng lồ
+        registration.addDecoratorFactory(roomSocketSessions::decorate);
         registration.setMessageSizeLimit(64 * 1024);
         registration.setSendBufferSizeLimit(512 * 1024);
         registration.setSendTimeLimit(15_000);

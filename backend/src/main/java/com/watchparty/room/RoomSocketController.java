@@ -15,6 +15,7 @@ import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.socket.messaging.SessionDisconnectEvent;
 
+import com.watchparty.config.RoomSocketSessions;
 import com.watchparty.security.AbuseGuard;
 import com.watchparty.security.ClientIp;
 import com.watchparty.security.TooManyRequestsException;
@@ -34,10 +35,14 @@ public class RoomSocketController {
     private final SimpMessagingTemplate broker;
     private final AbuseGuard guard;
 
-    public RoomSocketController(RoomService rooms, SimpMessagingTemplate broker, AbuseGuard guard) {
+    private final RoomSocketSessions roomSocketSessions;
+
+    public RoomSocketController(RoomService rooms, SimpMessagingTemplate broker, AbuseGuard guard,
+                                RoomSocketSessions roomSocketSessions) {
         this.rooms = rooms;
         this.broker = broker;
         this.guard = guard;
+        this.roomSocketSessions = roomSocketSessions;
     }
 
     @MessageMapping("/room/{roomId}/join")
@@ -76,6 +81,20 @@ public class RoomSocketController {
                       Requests.CloseRoom req,
                       SimpMessageHeaderAccessor headers) {
         rooms.closeRoom(roomId, headers.getSessionId(), req == null ? null : req.hostToken());
+    }
+
+    @MessageMapping("/room/{roomId}/members/remove")
+    public void removeMember(@DestinationVariable String roomId, Requests.RemoveMember req,
+                             SimpMessageHeaderAccessor headers) {
+        if (req == null || req.memberId() == null || req.memberId().isBlank()) {
+            throw new IllegalArgumentException("Thiếu người cần mời ra");
+        }
+        Room room = rooms.get(roomId);
+        Member removed = room.removeMember(headers.getSessionId(), req.memberId());
+        if (removed == null) return;
+        roomSocketSessions.closeRemovedViewer(removed.id());
+        publish(room, RoomEvent.members(room.members(), System.currentTimeMillis()));
+        publishChat(room, room.addChat("SYSTEM", null, removed.name() + " đã được mời ra khỏi phòng"));
     }
 
     @MessageMapping("/room/{roomId}/control")

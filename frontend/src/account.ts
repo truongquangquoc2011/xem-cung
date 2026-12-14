@@ -10,6 +10,8 @@ export interface SavedMovie {
 
 interface AccountLibrary {
   username: string | null;
+  recoveryAvailable?: boolean;
+  emailVerified?: boolean;
   progress: WatchProgress[];
   watchLater: SavedMovie[];
 }
@@ -63,13 +65,16 @@ async function request(path: string, data?: unknown): Promise<AccountLibrary> {
   if (!response.ok) {
     const message = ({
       400: 'Dữ liệu chưa hợp lệ.',
+      410: 'Liên kết đã hết hạn hoặc đã được dùng. Bạn có thể yêu cầu một liên kết mới.',
+      503: 'Tính năng email chưa sẵn sàng. Bạn thử lại sau nhé.',
       401: 'Sai thông tin đăng nhập hoặc phiên đã hết hạn.',
       409: path === 'register' ? 'Tên đăng nhập đã có người dùng.' : 'Dữ liệu vừa thay đổi. Bạn thử lại nhé.',
       429: 'Bạn thử nhiều lần quá. Chờ một lát rồi thử lại nhé.',
     } as Record<number, string>)[response.status] ?? 'Không kết nối được với tài khoản. Thử lại nhé.';
     throw new AccountError(response.status, message);
   }
-  return response.json() as Promise<AccountLibrary>;
+  const library: AccountLibrary = await response.json();
+  return { ...library, username: library.username ?? null };
 }
 
 export async function refreshAccount() {
@@ -95,6 +100,23 @@ export async function authenticate(mode: 'login' | 'register' | 'logout', userna
     const library = await request(mode, mode === 'logout' ? {} : { username, password });
     revision++;
     publish({ ...library, ready: true, available: true, error: '' });
+  } finally {
+    authBusy = false;
+  }
+}
+
+export async function accountSecurity(
+  path: 'change-password' | 'link-email' | 'verify-email' | 'forgot-password' | 'reset-password',
+  data: Record<string, string>
+) {
+  if (authBusy) throw new Error('Tài khoản đang xử lý. Bạn thử lại nhé.');
+  authBusy = true;
+  revision++;
+  try {
+    await writes;
+    const library = await request(path, data);
+    revision++;
+    if (path !== 'forgot-password') publish({ ...library, ready: true, available: true, error: '' });
   } finally {
     authBusy = false;
   }

@@ -6,6 +6,7 @@ import { nextEpisode } from '../episodes';
 import { Chat } from '../components/Chat';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
+import { RoomMembersDialog } from '../components/RoomMembersDialog';
 import { SourcePicker } from '../components/SourcePicker';
 import { VideoPlayer } from '../components/VideoPlayer';
 import {
@@ -408,6 +409,7 @@ export function RoomPage() {
   };
 
   const [closingRoom, setClosingRoom] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
 
   const handleCloseRoom = async () => {
     if (closingRoom) return;
@@ -429,22 +431,23 @@ export function RoomPage() {
   };
 
   useEffect(() => {
-    if (!room.closedReason) return;
+    if (!room.closedReason && !room.removed) return;
     if (voice.inVoice) voice.leaveVoice();
+    if (room.removed) return;
     try {
       localStorage.removeItem(`xemcung.host.${id}`);
     } catch {
       /* ignore */
     }
-  }, [room.closedReason, id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [room.closedReason, room.removed, id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (room.closedReason) {
+  if (room.closedReason || room.removed) {
     return (
       <main className="center-page">
         <div className="ticket">
           <Logo />
-          <h1>Phòng đã đóng</h1>
-          <p className="muted">{room.closedReason}</p>
+          <h1>{room.removed ? 'Bạn đã rời phòng' : 'Phòng đã đóng'}</h1>
+          <p className="muted">{room.removed ? 'Chủ phòng đã mời bạn ra khỏi phòng.' : room.closedReason}</p>
           <Link className="btn btn-primary block" to="/">
             <ArrowLeftIcon /> Về trang chủ
           </Link>
@@ -552,8 +555,10 @@ export function RoomPage() {
         </div>
 
         <div className="room-header-right">
-          <div className="members" title={room.members.map((m) => m.name).join(', ')}>
-            <div className="avatar-stack">
+          <button type="button" className="members room-member-trigger" aria-haspopup="dialog"
+            aria-label={connected ? `Xem danh sách: ${room.members.length} đang xem` : 'Đang kết nối'}
+            disabled={!connected} onClick={() => { room.clearError(); setMembersOpen(true); }}>
+            <span className="avatar-stack" aria-hidden="true">
               {room.members.slice(0, 5).map((m) => {
                 const talking = Boolean(voice.speakingIds[m.id]);
                 return (
@@ -566,12 +571,12 @@ export function RoomPage() {
                   </span>
                 );
               })}
-            </div>
+            </span>
             <span className="members-count">
               <span className={`status-dot ${connected ? 'ok' : 'warn'}`} />
-              {connected ? `${room.members.length} đang xem` : 'Đang kết nối…'}
+              {connected ? <span>{room.members.length}<span className="members-count-label"> đang xem</span></span> : 'Đang kết nối…'}
             </span>
-          </div>
+          </button>
           <button
             type="button"
             className={`voice-header-pill ${voice.inVoice ? 'connected' : ''} ${mobilePanel === 'voice' ? 'active' : ''}`}
@@ -630,7 +635,11 @@ export function RoomPage() {
         </div>
       </header>
 
-      {room.error && (
+      {membersOpen && <RoomMembersDialog members={room.members} me={room.me}
+        canRemove={connected && room.isHost} error={room.error} onRemove={room.removeMember}
+        onClose={() => { setMembersOpen(false); room.clearError(); }} />}
+
+      {room.error && !membersOpen && (
         <div className="toast" role="alert">
           {room.error}
           <button className="btn btn-ghost small" onClick={room.clearError}>
