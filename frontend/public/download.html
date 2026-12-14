@@ -8,10 +8,11 @@
       name="description"
       content="Xem Cùng Desktop cho Windows: stream trực tiếp bằng lõi Rust, không giới hạn băng thông, đồng bộ từng giây, voice chat và chat bóng bay."
     />
+    <link rel="icon" type="image/svg+xml" href="/xem-cung-mark.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@600;700;800&family=Oswald:wght@700&display=swap"
       rel="stylesheet"
     />
     <style>
@@ -110,16 +111,19 @@
       }
 
       .brand-icon {
-        width: 32px;
-        height: 32px;
-        border-radius: 9px;
-        background: linear-gradient(145deg, var(--rose), #9f1239);
-        display: grid;
-        place-items: center;
-        box-shadow:
-          inset 0 1px 0 rgba(255, 255, 255, 0.3),
-          0 6px 18px rgba(255, 56, 95, 0.35);
+        width: 30px;
+        height: 30px;
+        filter: drop-shadow(0 0 8px rgba(229, 35, 47, .45));
       }
+
+      .brand-wordmark {
+        font-family: 'Oswald', 'Be Vietnam Pro', sans-serif;
+        font-weight: 700;
+        font-size: 20px;
+        letter-spacing: .06em;
+      }
+
+      .brand-wordmark b { color: #e5232f; font-weight: inherit; }
 
       .nav {
         display: flex;
@@ -890,13 +894,9 @@
 
     <header class="bar">
       <div class="bar-inner">
-        <a class="brand" href="#">
-          <span class="brand-icon" aria-hidden="true">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff">
-              <path d="M8 5.14v14l11-7-11-7z" />
-            </svg>
-          </span>
-          <span>Xem Cùng</span>
+        <a class="brand" href="/" aria-label="Xem Cùng - Trang chủ">
+          <img class="brand-icon" src="/xem-cung-mark.svg" alt="" />
+          <span class="brand-wordmark">XEM <b>CÙNG</b></span>
         </a>
         <nav class="nav" aria-label="Điều hướng">
           <a href="#preview">Xem thử</a>

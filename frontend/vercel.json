@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|download\\.html|desktop-version\\.json).*)",
+      "source": "/((?!api/|download\\.html|desktop-version\\.json|xem-cung-mark\\.svg).*)",
       "destination": "/index.html"
     }
   ]

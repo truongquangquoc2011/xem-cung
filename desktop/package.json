@@ -1,6 +1,6 @@
 {
   "name": "xem-cung-desktop",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "private": true,
   "scripts": {
     "tauri": "tauri",
