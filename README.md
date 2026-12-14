@@ -92,3 +92,13 @@ React (Vite)                         Spring Boot
 - Không có tài khoản hay đăng nhập. Có thể thêm Spring Security + JWT.
 - Simple broker chỉ chạy 1 server. Muốn chạy nhiều server thì dùng RabbitMQ hoặc ActiveMQ làm STOMP relay.
 - Có thể thêm voice/video call bằng WebRTC.
+
+### Tài khoản thử nghiệm local (không bật mặc định)
+
+Chạy backend với `mvn spring-boot:run -Dspring-boot.run.arguments="--app.accounts.enabled=true --server.address=127.0.0.1"`
+và frontend qua Vite proxy cùng origin (`npm run dev` trong `frontend`). Dùng tên đăng nhập
+3–32 ký tự và mật khẩu thử từ 8 ký tự, không dùng lại mật khẩu thật. Dữ liệu tài khoản, Tiếp tục xem một mình
+và Xem sau lưu trong `~/.xem-cung/accounts.json`; có thể đổi bằng `--app.accounts.file=...`.
+Khách vẫn vào phòng bằng link, và tiến độ của khách được giữ riêng trên trình duyệt, không tự nhập vào tài khoản.
+Sau khi khởi động lại backend cần đăng nhập lại; tài khoản và danh sách vẫn còn.
+Đây là bản local, chưa có khôi phục mật khẩu hoặc bảo vệ chống thử mật khẩu hàng loạt để triển khai public.

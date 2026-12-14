@@ -1,7 +1,8 @@
 /**
  * Lưu tiến độ xem trên máy (localStorage) cho chế độ "Xem một mình" và hàng "Tiếp tục xem".
- * Không cần tài khoản; mỗi trình duyệt nhớ riêng.
+ * Khách lưu riêng trong trình duyệt; tài khoản đồng bộ qua backend.
  */
+import { accountSnapshot, changeAccountProgress } from './account';
 
 export interface WatchProgress {
   movieId: string;
@@ -48,16 +49,20 @@ function writeAll(all: Record<string, WatchProgress>) {
 }
 
 export function getProgress(movieId: string): WatchProgress | null {
+  const account = accountSnapshot();
+  if (account.username) return account.progress.find((p) => p.movieId === movieId) ?? null;
   return readAll()[movieId] ?? null;
 }
 
 export function saveProgress(p: Omit<WatchProgress, 'updatedAt'>) {
+  if (accountSnapshot().username) return changeAccountProgress({ ...p, updatedAt: Date.now() }, p.movieId);
   const all = readAll();
   all[p.movieId] = { ...p, updatedAt: Date.now() };
   writeAll(all);
 }
 
 export function removeProgress(movieId: string) {
+  if (accountSnapshot().username) return changeAccountProgress(null, movieId);
   const all = readAll();
   delete all[movieId];
   writeAll(all);
@@ -65,7 +70,8 @@ export function removeProgress(movieId: string) {
 
 /** Danh sách đang xem dở, mới nhất trước. */
 export function listProgress(): WatchProgress[] {
-  return Object.values(readAll())
+  const account = accountSnapshot();
+  return (account.username ? account.progress : Object.values(readAll()))
     .filter((p) => p.position >= MIN_RESUME_SECONDS || p.epIndex > 0)
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }

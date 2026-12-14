@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AccountButton, WatchLaterButton } from '../components/AccountControls';
 import { api } from '../api';
 import {
   COUNTRY_CATEGORY_SLUGS,
@@ -18,6 +19,7 @@ import { Logo } from '../components/Logo';
 import { QuickFilter } from '../components/QuickFilter';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { EpisodePicker } from '../components/EpisodePicker';
+import { MovieSearchInput } from '../components/MovieSearchInput';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, LockIcon, PlayIcon, SearchIcon } from '../components/UiIcons';
 import type { MovieDetail, MoviePage, RoomSummary } from '../types';
@@ -375,6 +377,7 @@ export function MovieBrowsePage() {
             </form>
           </section>
         </div>
+        <AccountButton />
         <button
           className="icon-btn nav-menu-toggle"
           type="button"
@@ -457,16 +460,16 @@ export function MovieBrowsePage() {
         <section className="movie-browse-controls" aria-label="Tìm kiếm và lọc phim">
           <div className="movie-browse-search-row">
             <form className="movie-browse-search" onSubmit={submitSearch}>
-              <input
-                type="search"
+              <MovieSearchInput
                 value={queryInput}
-                onChange={(event) => setQueryInput(event.target.value)}
-                placeholder="Tìm tên phim, diễn viên, anime, phim bộ…"
-                aria-label="Tìm phim hoặc diễn viên"
+                onChange={setQueryInput}
+                onClear={() => {
+                  setQueryInput('');
+                  if (query) updateParams({ q: '' });
+                }}
               />
               <button className="btn btn-primary" type="submit" aria-label="Tìm kiếm">
-                <span className="movie-search-label-full">Tìm kiếm</span>
-                <span className="movie-search-label-short">Tìm</span>
+                Tìm kiếm
               </button>
             </form>
             <div className="movie-browse-filterbar">
@@ -521,6 +524,10 @@ export function MovieBrowsePage() {
                       <span className="poster-play" aria-hidden="true"><PlayIcon /></span>
                     </div>
                     <span className="movie-title">{movie.title}</span>
+                    {query && movie.originalTitle?.trim() &&
+                      movie.originalTitle.trim().localeCompare(movie.title.trim(), 'vi', { sensitivity: 'base' }) !== 0 && (
+                        <span className="movie-search-alias muted small" title={movie.originalTitle}>{movie.originalTitle}</span>
+                      )}
                     <span className="muted small">
                       {[movie.year, movie.quality].filter(Boolean).join(' · ')}
                     </span>
@@ -592,9 +599,9 @@ export function MovieBrowsePage() {
                   <div className="detail-info">
                     <MovieMetadata detail={movieDetail} onSelect={filterByMetadata} />
                     {movieDetail.description && <p className="detail-desc">{movieDetail.description}</p>}
-                    <MovieTrailerButton trailerUrl={movieDetail.trailerUrl} movieTitle={movieDetail.title} />
-                    {movieDetail.episodes.length > 0 && (
-                      <div className="movie-detail-actions">
+                    <div className="movie-detail-actions">
+                      <div className="movie-detail-action-row">
+                        {movieDetail.episodes.length > 0 && (
                         <button
                           className="btn btn-primary"
                           type="button"
@@ -602,7 +609,11 @@ export function MovieBrowsePage() {
                         >
                           <PlayIcon /> Xem phim
                         </button>
-                        {movieDetail.episodes.length > 1 && (
+                        )}
+                        <WatchLaterButton movie={movieDetail} />
+                        <MovieTrailerButton trailerUrl={movieDetail.trailerUrl} movieTitle={movieDetail.title} />
+                      </div>
+                      {movieDetail.episodes.length > 1 && (
                           <EpisodePicker
                             episodes={movieDetail.episodes}
                             onPick={(episode) => {
@@ -614,9 +625,8 @@ export function MovieBrowsePage() {
                               }
                             }}
                           />
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

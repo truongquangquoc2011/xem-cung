@@ -1,3 +1,4 @@
+import { AccountDialog } from './components/AccountControls';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { DesktopUpdateBanner } from './components/DesktopUpdateBanner';
@@ -11,6 +12,7 @@ import './styles.css';
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
     <DesktopUpdateBanner />
+    <AccountDialog />
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/movies" element={<MovieBrowsePage />} />

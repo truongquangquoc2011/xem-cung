@@ -2186,10 +2186,6 @@ input:disabled {
     flex: 0 0 auto;
   }
 
-  .movie-search-label-short {
-    display: none;
-  }
-
   .movie-browse-filterbar {
     align-items: flex-start;
   }
@@ -7014,14 +7010,6 @@ input:disabled {
     white-space: nowrap;
   }
 
-  .movie-search-label-full {
-    display: none;
-  }
-
-  .movie-search-label-short {
-    display: inline;
-  }
-
   .movie-browse-filterbar {
     width: auto;
     justify-content: flex-start;
@@ -7167,4 +7155,127 @@ input:disabled {
   .watch-back {
     width: 44px;
   }
+}
+
+/* Local account and personal library */
+.movie-detail-action-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.movie-detail-action-row .btn { width: auto; white-space: nowrap; }
+.movie-detail-action-row .movie-trailer-button { border-color: var(--border-strong); }
+.watch-later-button[aria-pressed="true"] {
+  color: #ff939a;
+  background: rgba(229, 35, 47, .12);
+  border-color: rgba(229, 35, 47, .45);
+}
+.topnav .account-nav-button {
+  order: 2;
+  flex-shrink: 0;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text);
+}
+.topnav .account-nav-button:hover { border-color: transparent; color: var(--red); }
+.topnav .account-nav-button:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.topnav .nav-search-control { align-items: center; gap: 2px; }
+.topnav .nav-search-control .account-nav-button { order: 0; }
+.account-nav-button .account-avatar { width: 30px; height: 30px; font-size: 13px; }
+@media (max-width: 1200px) {
+  .topnav > .account-nav-button { margin-left: auto; }
+  .topnav > .account-nav-button + .nav-menu-toggle { margin-left: 0; }
+}
+.account-avatar {
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 25px; height: 25px; border-radius: 50%;
+  background: rgba(229, 35, 47, .17); color: #ff939a; font-size: 12px; font-weight: 750;
+}
+.account-dialog {
+  position: fixed; width: min(420px, calc(100% - 32px)); max-height: 90dvh;
+  margin: auto; padding: clamp(20px, 5vw, 29px); border: 1px solid var(--border-strong);
+  border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 18px 80px rgba(0, 0, 0, .45);
+}
+.account-dialog::backdrop { background: rgba(0, 0, 0, .74); }
+.account-close { position: absolute; top: 12px; right: 12px; }
+.account-dialog-head { margin-bottom: 20px; }
+.account-kicker { color: #ff858d; font-size: 12px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+.account-dialog h2 { margin: 6px 34px 4px 0; font-size: 25px; }
+.account-dialog-head p { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0; }
+.account-form, .account-form label { display: grid; gap: 7px; }
+.account-form { gap: 14px; }
+.account-form label { font-size: 13px; font-weight: 650; }
+.account-form input { width: 100%; min-height: 42px; }
+.account-form > .btn { min-height: 42px; }
+.account-form > .muted { margin: 0; font-size: 12px; }
+.account-switch { display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0; color: var(--muted); font-size: 13px; }
+.account-switch button {
+  border: 0; border-radius: 4px; background: transparent; padding: 4px;
+  color: #ff939a; font: inherit; font-weight: 750; cursor: pointer;
+}
+.account-switch button:hover { text-decoration: underline; }
+.account-identity {
+  display: flex; gap: 11px; align-items: center; padding: 12px; border-radius: 10px;
+  border: 1px solid var(--border-strong); background: var(--surface-2);
+}
+.account-identity .account-avatar { width: 36px; height: 36px; font-size: 16px; }
+.account-identity strong { display: block; overflow-wrap: anywhere; }
+.account-identity small { display: block; color: var(--muted); }
+.account-signout { margin-top: 14px; }
+.account-error { color: #ff9298; margin-top: 12px; }
+.account-sync-message {
+  position: fixed; bottom: 14px; right: 14px; max-width: min(380px, calc(100% - 28px));
+  padding: 10px 14px; z-index: 100; border: 1px solid var(--border-strong);
+  border-radius: 8px; background: var(--surface); color: var(--text);
+}
+@media (max-width: 640px) {
+  .topnav .account-nav-button { width: 44px; height: 44px; }
+}
+
+/* Clearable film search */
+.movie-search-field {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.nav-search-form .movie-search-field input,
+.movie-browse-search .movie-search-field input {
+  width: 100%;
+  padding-inline-end: 39px;
+}
+.movie-search-field input::-webkit-search-cancel-button {
+  appearance: none;
+  display: none;
+}
+.movie-search-clear {
+  position: absolute;
+  inset-inline-end: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.movie-search-clear svg { width: 16px; height: 16px; }
+.movie-search-clear:hover,
+.movie-search-clear:focus-visible {
+  color: var(--text);
+  background: var(--surface-2);
+}
+.movie-search-clear:focus-visible { outline: 2px solid var(--red); }
+.movie-search-alias {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

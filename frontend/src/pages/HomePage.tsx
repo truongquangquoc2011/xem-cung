@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { useAccount } from '../account';
+import { AccountButton, WatchLaterButton, WatchLaterRow } from '../components/AccountControls';
 import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
 import { CloseIcon, FlameIcon, LockIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
+import { MovieSearchInput } from '../components/MovieSearchInput';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
 import { EMPTY_MOVIE_FILTERS, type MovieFilters } from '../components/MovieFilterDrawer';
 import { PosterRow } from '../components/PosterRow';
 import { QuickFilter } from '../components/QuickFilter';
-import { listProgress, removeProgress, type WatchProgress } from '../progress';
+import { listProgress, removeProgress } from '../progress';
 import {
   COUNTRY_CATEGORY_SLUGS,
   HOT_PERIODS,
@@ -98,7 +101,9 @@ export function HomePage() {
   });
   const [categoryFeedsLoaded, setCategoryFeedsLoaded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [continueItems, setContinueItems] = useState<WatchProgress[]>(() => listProgress());
+  useAccount();
+  const [, setGuestProgressRevision] = useState(0);
+  const continueItems = listProgress();
 
   // Tìm kiếm & lọc thể loại ngay trên trang chủ (giữ nguyên từ khoá khi quay lại)
   const [searchInput, setSearchInput] = useState(() => {
@@ -591,6 +596,7 @@ export function HomePage() {
           </section>
         </div>
         <div className="nav-search-control" ref={navSearchControlRef}>
+          <AccountButton onOpen={() => setNavSearchOpen(false)} />
           <button
             className={`icon-btn nav-search-toggle ${navSearchOpen ? 'active' : ''}`}
             type="button"
@@ -607,12 +613,14 @@ export function HomePage() {
           {navSearchOpen && (
             <div className="nav-search-panel" id="home-nav-search">
               <form className="nav-search-form" onSubmit={submitHomeSearch}>
-                <input
-                  ref={navSearchInputRef}
+                <MovieSearchInput
+                  inputRef={navSearchInputRef}
                   value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
-                  placeholder="Tìm tên phim, diễn viên, anime, phim bộ…"
-                  aria-label="Tìm phim hoặc diễn viên"
+                  onChange={setSearchInput}
+                  onClear={() => {
+                    setSearchInput('');
+                    try { sessionStorage.removeItem('xemcung.home.query'); } catch { /* browser storage disabled */ }
+                  }}
                 />
                 <button className="btn btn-primary" type="submit">
                   Tìm
@@ -761,9 +769,11 @@ export function HomePage() {
           onPick={(p) => navigate(`/xem/${encodeURIComponent(p.movieId)}?tap=${p.epIndex}`)}
           onRemove={(p) => {
             removeProgress(p.movieId);
-            setContinueItems(listProgress());
+            setGuestProgressRevision((value) => value + 1);
           }}
         />
+
+        <WatchLaterRow />
 
         <section className="home-discover" aria-label="Khám phá kho phim">
           <div className="discover-head">
@@ -1080,9 +1090,9 @@ export function HomePage() {
                   <div className="detail-info">
                     <MovieMetadata detail={posterDetail} onSelect={filterByMetadata} />
                     {posterDetail.description && <p className="detail-desc">{posterDetail.description}</p>}
-                    <MovieTrailerButton trailerUrl={posterDetail.trailerUrl} movieTitle={posterDetail.title} />
-                    {posterDetail.episodes.length > 0 && (
-                      <div className="movie-detail-actions">
+                    <div className="movie-detail-actions">
+                      <div className="movie-detail-action-row">
+                        {posterDetail.episodes.length > 0 && (
                         <button
                           className="btn btn-primary"
                           type="button"
@@ -1090,7 +1100,11 @@ export function HomePage() {
                         >
                           <PlayIcon /> Xem phim
                         </button>
-                        {posterDetail.episodes.length > 1 && (
+                        )}
+                        <WatchLaterButton movie={posterDetail} />
+                        <MovieTrailerButton trailerUrl={posterDetail.trailerUrl} movieTitle={posterDetail.title} />
+                      </div>
+                      {posterDetail.episodes.length > 1 && (
                           <EpisodePicker
                             episodes={posterDetail.episodes}
                             onPick={(episode) => {
@@ -1102,9 +1116,8 @@ export function HomePage() {
                               }
                             }}
                           />
-                        )}
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

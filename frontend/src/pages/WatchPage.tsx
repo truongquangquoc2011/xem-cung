@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { accountSnapshot, useAccount } from '../account';
 import { api } from '../api';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { Logo } from '../components/Logo';
@@ -18,6 +19,7 @@ import { formatTime, loadName, toVideoSource } from '../utils';
  * để mở phòng tiếp đúng tập, đúng giây.
  */
 export function WatchPage() {
+  const { ready: accountReady, username } = useAccount();
   const { movieId = '' } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -57,14 +59,14 @@ export function WatchPage() {
 
   // Tập đang xem: ?tap=<vị trí> -> tập đang xem dở -> tập đầu của bản đầu tiên (Vietsub)
   const epIndex = useMemo(() => {
-    if (!detail || detail.episodes.length === 0) return -1;
+    if (!accountReady || !detail || detail.episodes.length === 0) return -1;
     const fromUrl = params.get('tap');
     const n = fromUrl === null ? NaN : Number(fromUrl);
     if (Number.isInteger(n) && n >= 0 && n < detail.episodes.length) return n;
     const saved = getProgress(detail.id);
     if (saved && saved.epIndex >= 0 && saved.epIndex < detail.episodes.length) return saved.epIndex;
     return groupEpisodes(detail.episodes)[0]?.episodes[0]?.index ?? 0;
-  }, [detail, params]);
+  }, [accountReady, username, detail, params]);
 
   const ep = detail && epIndex >= 0 ? detail.episodes[epIndex] : null;
   const multi = (detail?.episodes.length ?? 0) > 1;
@@ -135,7 +137,7 @@ export function WatchPage() {
   }, [skipSegments]);
 
   const save = useCallback(() => {
-    if (!detail || !ep) return;
+    if (!detail || !ep || !handleRef.current || accountSnapshot().username !== username) return;
     const { pos, dur } = lastRef.current;
     if (isNearEnd(pos, dur)) {
       // Xem gần hết: phim bộ thì nhớ sang tập kế, phim lẻ thì xoá khỏi "Tiếp tục xem"
@@ -166,7 +168,7 @@ export function WatchPage() {
       position: pos,
       duration: dur,
     });
-  }, [detail, ep, epIndex, multi]);
+  }, [detail, ep, epIndex, multi, username]);
 
   // Đọc vị trí mỗi giây, lưu mỗi 5 giây khi đang phát, và lưu khi rời trang / đổi tập
   useEffect(() => {
