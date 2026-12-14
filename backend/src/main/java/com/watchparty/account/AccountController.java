@@ -1,8 +1,10 @@
 package com.watchparty.account;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PreDestroy;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
@@ -14,10 +16,9 @@ import org.springframework.web.server.ResponseStatusException;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 import java.io.IOException;
-import java.nio.file.*;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.*;
 
@@ -28,18 +29,31 @@ public class AccountController {
     private static final String COOKIE = "xemcung_session";
     private static final Duration SESSION_AGE = Duration.ofDays(7);
     private static final SecureRandom RANDOM = new SecureRandom();
-    private final ObjectMapper json;
-    private final Path file;
+    private final AccountStorage storage;
     private final Map<String, Session> tokens = new HashMap<>();
-    private final Map<String, Account> accounts;
+    private final AccountRateLimit rateLimit = new AccountRateLimit(Clock.systemUTC());
     private final byte[] dummySalt = random(16);
 
+    @Autowired
     public AccountController(ObjectMapper json,
-            @Value("${app.accounts.file:${user.home}/.xem-cung/accounts.json}") String location) throws IOException {
-        this.json = json;
-        file = Path.of(location).toAbsolutePath();
-        accounts = Files.exists(file) ? new HashMap<>(json.readValue(file.toFile(), Database.class).accounts()) : new HashMap<>();
+            @Value("${app.accounts.file:${user.home}/.xem-cung/accounts.json}") String location,
+            @Value("${app.accounts.jdbc-url:${APP_ACCOUNTS_JDBC_URL:}}") String jdbcUrl,
+            @Value("${app.accounts.jdbc-username:${APP_ACCOUNTS_JDBC_USERNAME:}}") String dbUsername,
+            @Value("${app.accounts.jdbc-password:${APP_ACCOUNTS_JDBC_PASSWORD:}}") String dbPassword,
+            @Value("${app.accounts.production:false}") boolean production) throws IOException {
+        if (production && (jdbcUrl.isBlank() || dbUsername.isBlank() || dbPassword.isBlank())) {
+            throw new IllegalStateException("Production account storage requires dedicated PostgreSQL credentials");
+        }
+        storage = jdbcUrl.isBlank() ? AccountStorage.local(json, location)
+                : AccountStorage.postgres(json, jdbcUrl, dbUsername, dbPassword);
     }
+
+    AccountController(ObjectMapper json, String location) throws IOException {
+        this(json, location, "", "", "", false);
+    }
+
+    @PreDestroy
+    public void closeStorage() { storage.close(); }
 
     public record Credentials(String username, String password) {}
     public record Progress(String movieId, String title, String poster, String backdrop, int epIndex, String epName,
@@ -53,7 +67,7 @@ public class AccountController {
 
     @GetMapping("/session")
     public synchronized Library session(@CookieValue(name = COOKIE, required = false) String token,
-                                        HttpServletResponse response) {
+                                        HttpServletResponse response) throws IOException {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         String username = owner(token);
         return username == null ? new Library(null, List.of(), List.of()) : library(username);
@@ -67,20 +81,22 @@ public class AccountController {
         String password = input.password();
         if (!username.matches("[a-z0-9._-]{3,32}") || password == null || password.length() < 8 || password.length() > 128)
             throw invalid();
-        if (accounts.containsKey(username)) throw new ResponseStatusException(HttpStatus.CONFLICT, "Tên đăng nhập đã tồn tại.");
+        limit("register", request, username);
+        if (storage.find(username) != null) throw duplicate();
         byte[] salt = random(16);
         Account created = new Account(encode(salt), encode(derive(password, salt)), Map.of(), Map.of());
-        replace(username, created);
+        if (!storage.replace(username, null, created)) throw duplicate();
         signIn(username, token, request, response);
         return library(username);
     }
 
     @PostMapping("/login")
     public synchronized Library login(@RequestHeader("X-XemCung-Account") String header, @RequestBody Credentials input,
-            @CookieValue(name = COOKIE, required = false) String token, HttpServletRequest request, HttpServletResponse response) {
+            @CookieValue(name = COOKIE, required = false) String token, HttpServletRequest request, HttpServletResponse response) throws IOException {
         String username = normalized(input.username());
-        if (input.password() == null || input.password().length() > 128) throw invalid();
-        Account account = accounts.get(username);
+        if (!username.matches("[a-z0-9._-]{3,32}") || input.password() == null || input.password().length() > 128) throw invalid();
+        limit("login", request, username);
+        Account account = storage.find(username);
         byte[] computed = derive(input.password(), account == null ? dummySalt : Base64.getDecoder().decode(account.salt()));
         if (account == null || !MessageDigest.isEqual(computed, Base64.getDecoder().decode(account.hash())))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Sai tên đăng nhập hoặc mật khẩu.");
@@ -105,7 +121,16 @@ public class AccountController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập lại.");
         String id = input.movieId();
         if (id == null || id.isBlank() || id.length() > 300 || input.kind() == null) throw invalid();
-        Account current = accounts.get(username);
+        for (int i = 0; i < 4; i++) {
+            Account current = storage.find(username);
+            if (current == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Bạn cần đăng nhập lại.");
+            Account next = apply(current, id, input);
+            if (next.equals(current) || storage.replace(username, current, next)) return library(username);
+        }
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Dữ liệu vừa thay đổi, vui lòng thử lại.");
+    }
+
+    private Account apply(Account current, String id, Update input) {
         Map<String, Progress> progress = new HashMap<>(current.progress());
         Map<String, SavedMovie> later = new HashMap<>(current.later());
         long now = System.currentTimeMillis();
@@ -128,32 +153,23 @@ public class AccountController {
             case "remove-later" -> later.remove(id);
             default -> throw invalid();
         }
-        if (!progress.equals(current.progress()) || !later.equals(current.later()))
-            replace(username, new Account(current.salt(), current.hash(), progress, later));
-        return library(username);
+        return new Account(current.salt(), current.hash(), progress, later);
     }
 
-    private Library library(String username) {
-        Account account = accounts.get(username);
+    private Library library(String username) throws IOException {
+        Account account = storage.find(username);
+        if (account == null) return new Library(null, List.of(), List.of());
         return new Library(username, account.progress().values().stream().sorted(Comparator.comparingLong(Progress::updatedAt).reversed()).toList(),
                 account.later().values().stream().sorted(Comparator.comparingLong(SavedMovie::savedAt).reversed()).toList());
     }
 
-    private void replace(String username, Account next) throws IOException {
-        Map<String, Account> data = new HashMap<>(accounts);
-        data.put(username, next);
-        boolean posix = FileSystems.getDefault().supportedFileAttributeViews().contains("posix");
-        Path dir = posix ? Files.createDirectories(file.getParent(), PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")))
-                : Files.createDirectories(file.getParent());
-        Path temp = posix ? Files.createTempFile(dir, ".accounts-", ".tmp", PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
-                : Files.createTempFile(dir, ".accounts-", ".tmp");
-        try {
-            json.writeValue(temp.toFile(), new Database(data));
-            Files.move(temp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            accounts.put(username, next);
-        } finally {
-            Files.deleteIfExists(temp);
-        }
+    private void limit(String operation, HttpServletRequest request, String username) {
+        if (!rateLimit.allow(operation, request.getRemoteAddr(), username))
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Thử quá nhiều lần. Vui lòng chờ.");
+    }
+
+    private static ResponseStatusException duplicate() {
+        return new ResponseStatusException(HttpStatus.CONFLICT, "Tên đăng nhập đã tồn tại.");
     }
 
     private String owner(String token) {
@@ -174,10 +190,10 @@ public class AccountController {
         cookie(token, SESSION_AGE, request, response);
     }
 
-    private static void cookie(String token, Duration maxAge, HttpServletRequest request, HttpServletResponse response) {
+    private void cookie(String token, Duration maxAge, HttpServletRequest request, HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         response.addHeader(HttpHeaders.SET_COOKIE, ResponseCookie.from(COOKIE, token)
-                .httpOnly(true).secure(request.isSecure()).sameSite("Strict").path("/api/account").maxAge(maxAge).build().toString());
+                .httpOnly(true).secure(storage.secureCookie() || request.isSecure()).sameSite("Strict").path("/api/account").maxAge(maxAge).build().toString());
     }
 
     private static String normalized(String value) { return value == null ? "" : value.trim().toLowerCase(Locale.ROOT); }

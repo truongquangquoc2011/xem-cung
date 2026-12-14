@@ -66,3 +66,22 @@ npx wrangler deploy
 - Mở F12 → tab **Network** khi phát một bộ phim trong **Kho phim**:
   - Các request tìm kiếm, tạo phòng, WebSocket sẽ gọi về **URL Backend** (Phần 2).
   - Các request `.m3u8` / `/master` và `/seg` (video `.ts`) sẽ gọi về **URL Cloudflare Worker** (`*.workers.dev`) → Backend hoàn toàn không gánh băng thông video nữa!
+
+## Bật đăng nhập trên web live
+
+Đăng nhập tắt mặc định. Chỉ bật sau khi có PostgreSQL riêng cho xem-cung, không dùng cơ sở dữ liệu CRM.
+Trên Render, đặt các biến sau trong **Environment** (chỉ điền giá trị thật trong dashboard):
+
+- `APP_ACCOUNTS_PRODUCTION=true`
+- `APP_ACCOUNTS_JDBC_URL=jdbc:postgresql://<host>:<port>/<database>?sslmode=verify-full`
+- `APP_ACCOUNTS_JDBC_USERNAME` và `APP_ACCOUNTS_JDBC_PASSWORD`
+- Cuối cùng đặt `APP_ACCOUNTS_ENABLED=true` khi đã xác nhận backend truy cập được PostgreSQL.
+
+Dùng kết nối PostgreSQL trực tiếp hoặc pooler chế độ session của nhà cung cấp; không đưa mật khẩu vào JDBC URL hay Git.
+Backend tạo schema riêng `xemcung_accounts`; schema này không được đưa vào danh sách API công khai.
+Vercel root directory phải là `frontend`. Hàm `/api/account/[action]` chuyển tiếp tới
+`VITE_API_URL`; có thể đặt `ACCOUNT_API_ORIGIN` nếu dùng URL backend riêng cho tài khoản.
+Cookie đăng nhập là Secure/HttpOnly, chỉ qua HTTPS. Không đổi CORS để gửi cookie xuyên domain.
+Kiểm tra trên bản live: tạo hai tài khoản thử riêng, xác nhận lưu phim và đăng nhập lại ở cửa sổ ẩn danh,
+rồi kiểm tra dữ liệu không lẫn nhau và khách vẫn vào phòng qua link. Không chuyển file tài khoản thử dưới local lên production.
+Nếu cần tắt: bỏ hoặc đặt `APP_ACCOUNTS_ENABLED=false` rồi deploy lại backend. Dữ liệu PostgreSQL không bị xóa.

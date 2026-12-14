@@ -64,7 +64,8 @@ async function request(path: string, data?: unknown): Promise<AccountLibrary> {
     const message = ({
       400: 'Dữ liệu chưa hợp lệ.',
       401: 'Sai thông tin đăng nhập hoặc phiên đã hết hạn.',
-      409: 'Tên đăng nhập đã có người dùng.',
+      409: path === 'register' ? 'Tên đăng nhập đã có người dùng.' : 'Dữ liệu vừa thay đổi. Bạn thử lại nhé.',
+      429: 'Bạn thử nhiều lần quá. Chờ một lát rồi thử lại nhé.',
     } as Record<number, string>)[response.status] ?? 'Không kết nối được với tài khoản. Thử lại nhé.';
     throw new AccountError(response.status, message);
   }
