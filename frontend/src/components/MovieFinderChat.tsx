@@ -6,7 +6,7 @@ import { CloseIcon } from './UiIcons';
 
 type ChatLine = { role: 'user'; text: string; startsSearch?: boolean } | { role: 'assistant'; reply: FinderReply };
 const EXAMPLE = 'Phim Thái có cô gái thích thầm rồi cưới người mình thích. Hình như có cảnh xe lao xuống sông.';
-const EMPTY: FinderReply = { message: 'Bạn kể một cảnh, cốt truyện hoặc diễn viên bạn nhớ nhé. Gemini xử lý mô tả để gợi ý tên phim; Xem Cùng kiểm tra phim nào có trong kho.', matches: [] };
+const EMPTY: FinderReply = { message: 'Bạn kể một cảnh, cốt truyện hoặc diễn viên bạn nhớ nhé. Xem Cùng kiểm tra phim nào có trong kho.', matches: [] };
 
 function MovieFinderMark({ size }: { size: number }) {
   return <svg className="movie-finder-mark" viewBox="0 0 32 32" width={size} height={size}
