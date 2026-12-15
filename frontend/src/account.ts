@@ -15,6 +15,7 @@ interface AccountLibrary {
   emailVerified?: boolean;
   progress: WatchProgress[];
   watchLater: SavedMovie[];
+  favorites: SavedMovie[];
 }
 
 interface AccountState extends AccountLibrary {
@@ -26,10 +27,10 @@ interface AccountState extends AccountLibrary {
 type Change =
   | { kind: 'save-progress'; movieId: string; progress: WatchProgress }
   | { kind: 'remove-progress'; movieId: string }
-  | { kind: 'save-later'; movieId: string; movie: SavedMovie }
-  | { kind: 'remove-later'; movieId: string };
+  | { kind: 'save-later' | 'save-favorite'; movieId: string; movie: SavedMovie }
+  | { kind: 'remove-later' | 'remove-favorite'; movieId: string };
 
-const empty: AccountLibrary = { username: null, progress: [], watchLater: [] };
+const empty: AccountLibrary = { username: null, progress: [], watchLater: [], favorites: [] };
 let current: AccountState = { ...empty, ready: false, available: false, error: '' };
 let writes: Promise<void> = Promise.resolve();
 let pending = 0;
@@ -69,7 +70,7 @@ async function request(path: string, data?: unknown): Promise<AccountLibrary> {
     throw new AccountError(response.status, message);
   }
   const library: AccountLibrary = await response.json();
-  return { ...library, username: library.username ?? null };
+  return { ...library, username: library.username ?? null, favorites: library.favorites ?? [] };
 }
 
 export async function refreshAccount() {
@@ -163,4 +164,10 @@ export function toggleWatchLater(movie: Omit<SavedMovie, 'savedAt'>) {
   const { movieId } = movie;
   if (current.watchLater.some((item) => item.movieId === movieId)) return write({ kind: 'remove-later', movieId });
   return write({ kind: 'save-later', movieId, movie: { ...movie, savedAt: Date.now() } });
+}
+
+export function setFavorite(movie: Omit<SavedMovie, 'savedAt'>, saved: boolean) {
+  const { movieId } = movie;
+  return write(saved ? { kind: 'save-favorite', movieId, movie: { ...movie, savedAt: Date.now() } }
+    : { kind: 'remove-favorite', movieId });
 }

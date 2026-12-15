@@ -78,6 +78,38 @@ class AccountControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.watchLater").isEmpty());
     }
 
+    @Test void favoritesKeepOldAccountsReadableAndArePrivateAcrossSessions() throws Exception {
+        Path file = directory.resolve("favorites.json");
+        MockMvc server = app(file);
+        var owner = Map.of("username", "owner-test", "password", "local-only-test-pass");
+        Cookie first = session(submit(server, "register", owner));
+        // Empty favorites are omitted from stored JSON, matching a pre-feature account.
+        assertThat(Files.readString(file)).doesNotContain("favorites");
+        server = app(file);
+        first = session(submit(server, "login", owner));
+        var save = Map.of("username", "owner-test", "movieId", "example",
+                "kind", "save-favorite", "movie", Map.of("title", "Demo movie"));
+        submit(server, "library", save).andExpect(status().isUnauthorized());
+        submit(server, "library", save, first).andExpect(status().isOk())
+                .andExpect(jsonPath("$.favorites[0].movieId").value("example"))
+                .andExpect(jsonPath("$.watchLater").isEmpty());
+        Cookie second = session(submit(server, "login", owner));
+        server.perform(get("/api/account/session").cookie(second))
+                .andExpect(jsonPath("$.favorites[0].title").value("Demo movie"));
+        Cookie other = session(submit(server, "register", Map.of("username", "other-user", "password", "only-test-password")));
+        submit(server, "library", save, other).andExpect(status().isUnauthorized());
+        server.perform(get("/api/account/session").cookie(other)).andExpect(jsonPath("$.favorites").isEmpty());
+        Cookie changed = session(submit(server, "change-password", Map.of(
+                "currentPassword", owner.get("password"), "newPassword", "new-local-test-password"), first));
+        submit(server, "library", Map.of("username", "owner-test", "movieId", "example",
+                "kind", "save-later", "movie", Map.of("title", "Demo movie")), changed)
+                .andExpect(jsonPath("$.favorites[0].movieId").value("example"));
+        submit(server, "library", Map.of("username", "owner-test", "movieId", "example",
+                "kind", "remove-favorite"), changed).andExpect(status().isOk())
+                .andExpect(jsonPath("$.favorites").isEmpty())
+                .andExpect(jsonPath("$.watchLater[0].movieId").value("example"));
+    }
+
     @Test void changesPasswordAndRecoversOnlyThroughVerifiedEmailWithSingleUseLinks() throws Exception {
         Path store = directory.resolve("accounts.json");
         Path mailbox = directory.resolve("mail");

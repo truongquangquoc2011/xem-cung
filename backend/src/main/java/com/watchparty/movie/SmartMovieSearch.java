@@ -97,6 +97,17 @@ public class SmartMovieSearch {
         return result;
     }
 
+    /** Same title variants and ranking as the search screen, without the slower actor lookup fallback. */
+    List<MovieSummary> titleCandidates(String rawQuery) {
+        String query = cleanQuery(rawQuery);
+        if (query.isEmpty()) return List.of();
+        var cached = get(pageCache, query.toLowerCase(Locale.ROOT) + "||||1");
+        if (cached != null) return cached.items();
+        MoviePage page = smartSearch(query, "", "", 1, "");
+        index(page.items());
+        return page.items();
+    }
+
     public MovieDetail detail(String id) {
         MovieDetail cached = get(detailCache, id);
         if (cached != null) {
@@ -105,6 +116,13 @@ public class SmartMovieSearch {
         MovieDetail d = provider.detail(id);
         put(detailCache, id, d, DETAIL_TTL_MS);
         return d;
+    }
+
+    List<MovieDetail> cachedDetails() {
+        synchronized (detailCache) {
+            long now = System.currentTimeMillis();
+            return detailCache.values().stream().filter(e -> e.expiresAt() > now).map(CacheEntry::value).toList();
+        }
     }
 
     /** Tìm theo metadata đạo diễn, diễn viên hoặc thẻ từ khóa bằng cách quét chi tiết phim gần nhất. */

@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { FavoritesList } from './MovieSocialActions';
 import { CloseIcon, EyeIcon, EyeOffIcon } from './UiIcons';
 import { accountSecurity, authenticate, openAccount, refreshAccount, toggleWatchLater, useAccount } from '../account';
 
@@ -79,6 +80,7 @@ export function AccountDialog() {
   const [formVersion, setFormVersion] = useState(0);
   const [security, setSecurity] = useState<SecurityMode | null>(null);
   const [link, setLink] = useState<RecoveryLink | null>(null);
+  const [showFavorites, setShowFavorites] = useState(false);
   const [notice, setNotice] = useState('');
   useEffect(() => {
     void refreshAccount();
@@ -86,6 +88,7 @@ export function AccountDialog() {
       setError('');
       setNotice('');
       setSecurity(null);
+      setShowFavorites(false);
       setMode('login');
       if (dialog.current && !dialog.current.open) dialog.current.showModal();
     };
@@ -165,6 +168,7 @@ export function AccountDialog() {
       await accountSecurity(action, values);
       form.reset();
       setSecurity(null);
+      setShowFavorites(false);
       setMode('login');
       if (linkCanOpen) setLink(null);
       setNotice({
@@ -225,8 +229,13 @@ export function AccountDialog() {
             <button className="btn btn-outline" type="button" disabled={busy}
               onClick={() => { setLink(null); chooseSecurity(null); }}>Quay lại</button>
           </form>
+        ) : account.username && showFavorites ? (
+          <FavoritesList onBack={() => setShowFavorites(false)} onPick={() => dialog.current?.close()} />
         ) : account.username ? (
           <div className="account-actions">
+            <button type="button" className="account-action" onClick={() => setShowFavorites(true)}>
+              <span>Phim yêu thích</span><AccountArrow />
+            </button>
             <button type="button" className="account-action" disabled={busy} onClick={() => chooseSecurity('change-password')}>
               <span>Đổi mật khẩu</span><AccountArrow />
             </button>

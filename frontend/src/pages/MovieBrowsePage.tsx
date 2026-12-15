@@ -21,6 +21,7 @@ import { QuickFilter } from '../components/QuickFilter';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { MovieSearchInput } from '../components/MovieSearchInput';
+import { FavoriteMovieButton, ShareMovieButton } from '../components/MovieSocialActions';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
 import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, PlayIcon, SearchIcon } from '../components/UiIcons';
 import type { MovieDetail, MoviePage } from '../types';
@@ -536,6 +537,8 @@ export function MovieBrowsePage() {
                           <PlayIcon /> Xem phim
                         </button>
                         )}
+                        <FavoriteMovieButton movie={movieDetail} />
+                        <ShareMovieButton movie={movieDetail} />
                         <WatchLaterButton movie={movieDetail} />
                         <MovieTrailerButton trailerUrl={movieDetail.trailerUrl} movieTitle={movieDetail.title} />
                       </div>

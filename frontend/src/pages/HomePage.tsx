@@ -12,6 +12,7 @@ import { Logo } from '../components/Logo';
 import { CloseIcon, FlameIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { MovieSearchInput } from '../components/MovieSearchInput';
+import { FavoriteMovieButton, movieDetailPath, ShareMovieButton } from '../components/MovieSocialActions';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
 import { EMPTY_MOVIE_FILTERS, type MovieFilters } from '../components/MovieFilterDrawer';
 import { PosterRow } from '../components/PosterRow';
@@ -123,6 +124,40 @@ export function HomePage() {
   const [hotLoading, setHotLoading] = useState(false);
   const [posterDetail, setPosterDetail] = useState<MovieDetail | null>(null);
   const [posterDetailLoading, setPosterDetailLoading] = useState(false);
+
+  const sharedMovieId = new URLSearchParams(location.search).get('phim');
+  const detailRequest = useRef(0);
+
+  useEffect(() => {
+    if (!sharedMovieId || sharedMovieId.length > 300) {
+      setPosterDetail(null);
+      setPosterDetailLoading(false);
+      return;
+    }
+    const request = ++detailRequest.current;
+    setPosterDetail(null);
+    setPosterDetailLoading(true);
+    void api.movieDetail(sharedMovieId).then((movie) => {
+      if (request === detailRequest.current) setPosterDetail(movie);
+    }).catch(() => {
+      if (request === detailRequest.current) setError('Không tìm thấy phim từ liên kết này.');
+    }).finally(() => {
+      if (request === detailRequest.current) setPosterDetailLoading(false);
+    });
+    return () => { if (request === detailRequest.current) detailRequest.current++; };
+  }, [sharedMovieId]);
+
+  const closePosterDetail = () => {
+    detailRequest.current++;
+    setPosterDetail(null);
+    setPosterDetailLoading(false);
+    if (sharedMovieId) {
+      const params = new URLSearchParams(location.search);
+      params.delete('phim');
+      const query = params.toString();
+      navigate(query ? '/?' + query : '/', { replace: true });
+    }
+  };
 
   // Chọn tập cho phim nhiều tập trước khi tạo phòng
   const [pickedDetail, setPickedDetail] = useState<MovieDetail | null>(null);
@@ -376,16 +411,9 @@ export function HomePage() {
     }
   };
 
-  const openPosterDetail = async (m: MovieSummary) => {
-    setPosterDetail(null);
-    setPosterDetailLoading(true);
-    try {
-      setPosterDetail(await api.movieDetail(m.id));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setPosterDetailLoading(false);
-    }
+  const openPosterDetail = (m: MovieSummary) => {
+    setError(null);
+    navigate(movieDetailPath(m.id));
   };
 
   const filterByMetadata = (
@@ -986,11 +1014,11 @@ export function HomePage() {
       )}
 
       {(posterDetailLoading || posterDetail) && (
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setPosterDetail(null)}>
+        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closePosterDetail()}>
           <div className="modal movie-detail-modal" role="dialog" aria-modal="true" aria-label={posterDetail?.title ?? 'Chi tiết phim'}>
             <header className="modal-head">
               <h2>Chi tiết phim</h2>
-              <button className="btn btn-ghost icon" type="button" onClick={() => setPosterDetail(null)} aria-label="Đóng">
+              <button className="btn btn-ghost icon" type="button" onClick={closePosterDetail} aria-label="Đóng">
                 <CloseIcon />
               </button>
             </header>
@@ -1025,6 +1053,8 @@ export function HomePage() {
                           <PlayIcon /> Xem phim
                         </button>
                         )}
+                        <FavoriteMovieButton movie={posterDetail} />
+                        <ShareMovieButton movie={posterDetail} />
                         <WatchLaterButton movie={posterDetail} />
                         <MovieTrailerButton trailerUrl={posterDetail.trailerUrl} movieTitle={posterDetail.title} />
                       </div>

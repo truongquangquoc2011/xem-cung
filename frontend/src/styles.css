@@ -7550,3 +7550,129 @@ input:disabled {
 }
 .desktop-update .btn { padding: 6px 9px; font-size: inherit; }
 .desktop-update [role="status"] { width: 100%; color: var(--muted); }
+
+.movie-favorite-button[aria-pressed="true"] {
+  color: #ff939a;
+  background: rgba(229, 35, 47, .12);
+  border-color: rgba(229, 35, 47, .45);
+}
+.movie-share-notice, .movie-share-link { flex: 0 0 100%; font-size: .82rem; }
+.movie-share-notice { color: var(--text); }
+.movie-share-link { min-width: 0; padding: 8px; }
+.account-favorites-head, .account-favorites li, .account-favorites li a {
+  display: flex; align-items: center; gap: 10px;
+}
+.account-favorites-head, .account-favorites li { justify-content: space-between; }
+.account-favorites-head h3 { margin: 0; font-size: 1rem; }
+.account-favorites ul { list-style: none; padding: 0; margin: 6px 0 0; max-height: 45vh; overflow: auto; }
+.account-favorites li { border-top: 1px solid var(--border); padding: 6px 0; }
+.account-favorites li a { min-width: 0; color: var(--text); flex: 1; }
+.account-favorites li a span { overflow-wrap: anywhere; }
+.account-favorites li img { width: 30px; height: 44px; object-fit: cover; border-radius: 4px; }
+@media (max-width: 560px) {
+  .movie-detail-action-row > .btn-primary { flex: 0 0 100%; }
+  .movie-detail-action-row .btn { min-height: 44px; }
+}
+
+/* Floating movie finder: separate from room chat and ordinary search. */
+.movie-finder {
+  position: fixed;
+  z-index: 38;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: end; gap: 10px;
+  pointer-events: none;
+}
+:root:has(.desktop-update) .movie-finder { bottom: 78px; }
+.movie-finder-launch, .movie-finder-panel { pointer-events: auto; }
+.movie-finder-launch {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
+  border: 1px solid #ef7077; background: #b92433; color: #fff;
+  box-shadow: 0 8px 24px #0008; cursor: pointer;
+}
+.movie-finder-launch:hover { background: #ce2939; }
+.movie-finder-launch:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.movie-finder-panel {
+  width: min(380px, calc(100vw - 40px)); height: min(490px, calc(100dvh - 116px));
+  min-height: 210px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  border: 1px solid var(--border-strong); border-radius: 18px;
+  background: var(--surface); color: var(--text); box-shadow: 0 14px 55px #000b; overflow: hidden;
+}
+.movie-finder-header {
+  display: flex; align-items: center; gap: 9px; padding: 10px 10px 10px 13px;
+  border-bottom: 1px solid var(--border);
+}
+.movie-finder-header h2 { margin: 0; font-size: 15px; }
+.movie-finder-header small { display: block; color: var(--muted); font-size: 11px; }
+.movie-finder-emblem {
+  display: grid; flex: none; place-items: center; width: 32px; height: 32px;
+  color: #ff8a94; border-radius: 10px; background: #b9243329;
+}
+.movie-finder-header .btn { min-height: 40px; padding-inline: 8px; }
+.movie-finder-reset { margin-left: auto; white-space: nowrap; font-size: 12px; }
+.movie-finder-log { padding: 13px; overflow: auto; overscroll-behavior: contain; }
+.movie-finder-message {
+  width: fit-content; max-width: 94%; margin: 0 0 10px; padding: 8px 11px;
+  border: 1px solid var(--border); border-radius: 12px 12px 12px 3px;
+  background: var(--surface-2); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere;
+}
+.movie-finder-message.is-user { margin-left: auto; background: #54212a; border-radius: 12px 12px 3px 12px; }
+.movie-finder-example {
+  border: 1px solid var(--border-strong); border-radius: 10px; min-height: 44px; padding: 8px 10px;
+  background: transparent; color: var(--muted); cursor: pointer; text-align: left; font: inherit; font-size: 12px;
+}
+.movie-finder-example:hover { color: var(--text); border-color: #fa7b84; }
+.movie-finder-result {
+  display: flex; align-items: center; gap: 10px; min-height: 63px; margin: 0 0 8px; padding: 7px;
+  border: 1px solid var(--border); border-radius: 10px; color: var(--text); text-decoration: none;
+}
+.movie-finder-result:hover { border-color: #fa7b84; background: var(--surface-2); }
+.movie-finder-result img { width: 36px; height: 50px; border-radius: 5px; object-fit: cover; }
+.movie-finder-result strong, .movie-finder-result small, .movie-finder-detail-label { display: block; }
+.movie-finder-result small { margin-top: 2px; color: var(--muted); }
+.movie-finder-detail-label { color: #ff9ba3; font-size: 12px; margin-top: 3px; }
+.movie-finder-form { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 7px; padding: 10px; border-top: 1px solid var(--border); }
+.movie-finder-compose { display: grid; min-width: 0; }
+.movie-finder-compose::after, .movie-finder-compose textarea {
+  grid-area: 1 / 1;
+  width: 100%; min-width: 0; min-height: 44px; max-height: min(158px, 31dvh);
+  box-sizing: border-box; margin: 0; padding: 9px 10px;
+  border: 1px solid var(--border-strong); border-radius: 9px;
+  font: inherit; font-size: 16px; line-height: 1.45;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.movie-finder-compose::after {
+  content: attr(data-value) " "; visibility: hidden; overflow: hidden; pointer-events: none;
+}
+.movie-finder-compose textarea {
+  display: block; resize: none; overflow-y: auto;
+  background: var(--surface-2); color: var(--text);
+}
+.movie-finder-form .btn { align-self: end; min-height: 44px; padding: 0; justify-content: center; }
+@media (max-width: 540px) {
+  .movie-finder {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .movie-finder-panel { width: min(380px, calc(100vw - 24px)); height: min(510px, calc(100dvh - 88px)); }
+  .movie-finder-header .btn { min-height: 44px; }
+}
+
+.movie-finder-result { align-items: flex-start; padding: 9px; }
+.movie-finder-result > div { min-width: 0; overflow-wrap: anywhere; }
+.movie-finder-result p { margin: 4px 0; font-size: 13px; line-height: 1.45; }
+.movie-finder-result small { line-height: 1.4; }
+.movie-finder-catalog-label { margin-block-start: 6px; }
+.movie-finder-detail-label { display: inline-flex; align-items: center; min-height: 34px; text-decoration: underline; }
+
+.movie-finder-search-divider {
+  margin: 9px 0 10px; color: var(--muted); font-size: 11px; text-align: center; letter-spacing: .02em;
+  display: flex; align-items: center; gap: 8px;
+}
+.movie-finder-search-divider::before, .movie-finder-search-divider::after {
+  content: ""; height: 1px; background: var(--border); flex: 1;
+}
+
+.movie-finder-privacy {
+  grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.4;
+}

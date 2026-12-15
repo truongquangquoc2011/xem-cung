@@ -1,3 +1,4 @@
+import { MovieFinderChat } from './components/MovieFinderChat';
 import { AccountDialog } from './components/AccountControls';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
@@ -13,6 +14,7 @@ createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
     <DesktopUpdateBanner />
     <AccountDialog />
+    <MovieFinderChat />
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/movies" element={<MovieBrowsePage />} />

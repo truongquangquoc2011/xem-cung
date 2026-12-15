@@ -49,7 +49,19 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const detailCache = new Map<string, Promise<MovieDetail>>();
 
+export type FinderMatch = {
+  id: string | null; title: string; year?: string; poster?: string; reason: string; unverified?: string;
+  catalogStatus: 'matched' | 'not_found' | 'unverified';
+};
+export type FinderReply = { message: string; matches: FinderMatch[]; question?: string; newSearch?: boolean };
+
 export const api = {
+  findMovie: (clues: string[], signal?: AbortSignal) => request<FinderReply>('/api/movies/finder', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clues }),
+    signal,
+  }),
   listOpenRooms: async (signal?: AbortSignal): Promise<RoomSummary[]> => {
     const response = await accountFetch('rooms', undefined, signal);
     if (response.status === 401) throw new Error('Phiên đăng nhập đã hết hạn. Bạn đăng nhập lại để xem danh sách phòng nhé.');
