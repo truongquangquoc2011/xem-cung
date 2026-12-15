@@ -2,11 +2,20 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { api, type FinderReply } from '../api';
 import { movieDetailPath } from './MovieSocialActions';
-import { CloseIcon, SparklesIcon } from './UiIcons';
+import { CloseIcon } from './UiIcons';
 
 type ChatLine = { role: 'user'; text: string; startsSearch?: boolean } | { role: 'assistant'; reply: FinderReply };
 const EXAMPLE = 'Phim Thái có cô gái thích thầm rồi cưới người mình thích. Hình như có cảnh xe lao xuống sông.';
-const EMPTY: FinderReply = { message: 'Bạn kể một cảnh, cốt truyện hoặc diễn viên bạn nhớ nhé. Gemini sẽ gợi ý tên phim, còn Xem Cùng kiểm tra phim nào có trong kho.', matches: [] };
+const EMPTY: FinderReply = { message: 'Bạn kể một cảnh, cốt truyện hoặc diễn viên bạn nhớ nhé. Gemini xử lý mô tả để gợi ý tên phim; Xem Cùng kiểm tra phim nào có trong kho.', matches: [] };
+
+function MovieFinderMark({ size }: { size: number }) {
+  return <svg className="movie-finder-mark" viewBox="0 0 32 32" width={size} height={size}
+    aria-hidden="true" focusable="false">
+    <path d="M10 4.5h12a6.5 6.5 0 0 1 6.5 6.5v6a6.5 6.5 0 0 1-6.5 6.5H13l-5.4 4.2c-.7.5-1.6.1-1.6-.8v-4.3A6.5 6.5 0 0 1 3.5 17v-6A6.5 6.5 0 0 1 10 4.5Z"
+      fill="#fff6f5" />
+    <image href="/xem-cung-mark.svg" x="6.8" y="5.6" width="18.4" height="18.4" />
+  </svg>;
+}
 
 export function MovieFinderChat() {
   const location = useLocation();
@@ -97,7 +106,7 @@ export function MovieFinderChat() {
   }}>
     {open && <section id={id} className="movie-finder-panel" aria-label="Trợ lý tìm phim">
       <header className="movie-finder-header">
-        <span className="movie-finder-emblem"><SparklesIcon width={18} height={18} /></span>
+        <span className="movie-finder-emblem"><MovieFinderMark size={24} /></span>
         <div><h2>Trợ lý tìm phim</h2><small>Gemini · Tìm theo manh mối</small></div>
         <button type="button" className="btn btn-ghost movie-finder-reset" onClick={reset} disabled={!lines.length && !failed}>
           Tìm mới
@@ -134,7 +143,6 @@ export function MovieFinderChat() {
           {' '}<button className="btn btn-ghost" type="button" onClick={() => void send(failed)}>Thử lại</button></div>}
       </div>
       <form className="movie-finder-form" onSubmit={submit}>
-        <small className="movie-finder-privacy">Mô tả phim được gửi tới Google Gemini để tìm phim.</small>
         <div className="movie-finder-compose" data-value={draft}>
           <textarea ref={input} rows={1} value={draft} maxLength={360} placeholder="Bạn nhớ gì về bộ phim?"
             aria-label="Mô tả phim" onChange={(event) => setDraft(event.target.value)}
@@ -154,7 +162,7 @@ export function MovieFinderChat() {
     <button type="button" className="movie-finder-launch" ref={launcher} aria-expanded={open} aria-controls={open ? id : undefined}
       aria-label={open ? 'Thu gọn trợ lý tìm phim' : 'Tìm phim AI'} title="Tìm phim AI"
       onClick={() => setOpen((value) => !value)}>
-      {open ? <CloseIcon /> : <SparklesIcon width={23} height={23} />}
+      {open ? <CloseIcon /> : <MovieFinderMark size={34} />}
     </button>
   </div>;
 }

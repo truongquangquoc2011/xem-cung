@@ -7587,10 +7587,11 @@ input:disabled {
 .movie-finder-launch, .movie-finder-panel { pointer-events: auto; }
 .movie-finder-launch {
   display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%;
-  border: 1px solid #ef7077; background: #b92433; color: #fff;
+  border: 1px solid #e86c78; background: linear-gradient(145deg, #d12b40, #8d1728); color: #fff;
   box-shadow: 0 8px 24px #0008; cursor: pointer;
 }
-.movie-finder-launch:hover { background: #ce2939; }
+.movie-finder-launch:hover { background: linear-gradient(145deg, #e2374a, #a71b2c); }
+.movie-finder-mark { display: block; flex: none; }
 .movie-finder-launch:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
 .movie-finder-panel {
   width: min(380px, calc(100vw - 40px)); height: min(490px, calc(100dvh - 116px));
@@ -7671,8 +7672,4 @@ input:disabled {
 }
 .movie-finder-search-divider::before, .movie-finder-search-divider::after {
   content: ""; height: 1px; background: var(--border); flex: 1;
-}
-
-.movie-finder-privacy {
-  grid-column: 1 / -1; color: var(--muted); font-size: 11px; line-height: 1.4;
 }
