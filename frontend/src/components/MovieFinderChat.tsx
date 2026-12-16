@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { api, type FinderReply } from '../api';
+import { api, type FinderFocus, type FinderReply } from '../api';
 import { movieDetailPath } from './MovieSocialActions';
 import { CloseIcon } from './UiIcons';
 
@@ -23,6 +23,7 @@ export function MovieFinderChat() {
   const [draft, setDraft] = useState('');
   const [lines, setLines] = useState<ChatLine[]>([]);
   const [activeClues, setActiveClues] = useState<string[]>([]);
+  const [activeFilm, setActiveFilm] = useState<FinderFocus>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
   const [failureNote, setFailureNote] = useState('');
@@ -58,6 +59,7 @@ export function MovieFinderChat() {
     setDraft('');
     setLines([]);
     setActiveClues([]);
+    setActiveFilm(undefined);
     input.current?.focus();
   }
 
@@ -68,16 +70,20 @@ export function MovieFinderChat() {
     inflight.current = request;
     const userLine: ChatLine = { role: 'user', text: clean };
     const next = [...lines, userLine].slice(-18);
-    const clues = [...activeClues, clean].slice(-4);
+    const clues = activeClues.length < 4 ? [...activeClues, clean] : [activeClues[0], ...activeClues.slice(-2), clean];
     setDraft('');
     setFailed('');
     setLines(next);
     setBusy(true);
     try {
-      const reply = await api.findMovie(clues, request.signal);
+      const reply = await api.findMovie(clues, request.signal, activeFilm);
       if (!request.signal.aborted) {
-        setActiveClues(reply.newSearch ? [clean] : clues);
-        const shown: ChatLine[] = reply.newSearch && lines.length
+        if (!reply.keepClues) {
+          setActiveClues(reply.newSearch ? [clean] : clues);
+          const only = reply.matches.length === 1 ? reply.matches[0] : undefined;
+          setActiveFilm(only ? { id: only.id, title: only.title, originalTitle: only.originalTitle, year: only.year } : undefined);
+        }
+        const shown: ChatLine[] = reply.newSearch && activeClues.length
           ? [...next.slice(0, -1), { ...userLine, startsSearch: true }] : next;
         setLines([...shown, { role: 'assistant', reply }]);
       }
@@ -107,7 +113,7 @@ export function MovieFinderChat() {
     {open && <section id={id} className="movie-finder-panel" aria-label="Trợ lý tìm phim">
       <header className="movie-finder-header">
         <span className="movie-finder-emblem"><MovieFinderMark size={24} /></span>
-        <div><h2>Trợ lý tìm phim</h2><small>Gemini · Tìm theo manh mối</small></div>
+        <div><h2>Trợ lý tìm phim</h2></div>
         <button type="button" className="btn btn-ghost movie-finder-reset" onClick={reset} disabled={!lines.length && !failed}>
           Tìm mới
         </button>
@@ -133,7 +139,8 @@ export function MovieFinderChat() {
                 {movie.id ? <Link className="movie-finder-detail-label" to={movieDetailPath(movie.id)}
                   onClick={() => setOpen(false)}>Mở chi tiết</Link> :
                   <small className="movie-finder-catalog-label">{movie.catalogStatus === 'not_found'
-                    ? 'Chưa thấy trong kho Xem Cùng' : 'Chưa xác minh được trong kho'}</small>}
+                    ? 'Chưa thấy trong kho Xem Cùng' : movie.catalogStatus === 'edition_unconfirmed'
+                      ? 'Chưa rõ phiên bản' : 'Chưa xác minh được trong kho'}</small>}
               </div>
             </article>)}
             {line.reply.question && <p className="movie-finder-message">{line.reply.question}</p>}

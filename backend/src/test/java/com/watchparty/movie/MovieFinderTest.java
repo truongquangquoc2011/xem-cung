@@ -40,7 +40,11 @@ class MovieFinderTest {
         var builder = RestClient.builder().baseUrl("https://generativelanguage.googleapis.com");
         var mock = MockRestServiceServer.bindTo(builder).build();
         var assistant = new GeminiMovieAssistant(builder.build(), json, "test-key-never-used-on-network", "gemini-3.5-flash-lite", "");
-        var answer = Map.of("question", "Chi tiết chiếc xe có phải ở tập cuối không?", "movies", List.of(GUESS, OTHER));
+        var match = Map.of("title", GUESS.title(), "originalTitle", GUESS.originalTitle(), "year", GUESS.year(),
+            "reason", GUESS.reason(), "unverified", GUESS.unverified(), "fit", "KEY_MATCH", "editionUnclear", false);
+        var weak = Map.of("title", OTHER.title(), "originalTitle", OTHER.originalTitle(), "year", OTHER.year(),
+            "reason", OTHER.reason(), "unverified", OTHER.unverified(), "fit", "WEAK_MATCH");
+        var answer = Map.of("question", "Chi tiết chiếc xe có phải ở tập cuối không?", "movies", List.of(match, weak));
         var upstream = Map.of("candidates", List.of(Map.of("finishReason", "STOP", "content",
             Map.of("parts", List.of(Map.of("text", json.writeValueAsString(answer)))))));
         mock.expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"))
@@ -52,12 +56,39 @@ class MovieFinderTest {
         var finder = new MovieFinder(new SmartMovieSearch(provider));
         try {
             var result = finder.verify(assistant.identify(List.of(clue)));
-            assertThat(result.matches()).extracting(MovieFinder.Match::catalogStatus).containsExactly("matched", "not_found");
+            assertThat(result.matches()).extracting(MovieFinder.Match::catalogStatus).containsExactly("matched");
             assertThat(result.matches().get(0).id()).isEqualTo("yeu-tham-anh-xa");
             assertThat(result.matches().get(0).unverified()).contains("xe lao xuống sông");
-            assertThat(result.matches().get(1).id()).isNull();
             assertThat(result.question()).contains("tập cuối");
             mock.verify();
+        } finally { finder.close(); }
+    }
+
+    @Test void weakAnimationMatchesAreOmittedAndTheBotCanAskForADistinctiveClue() throws Exception {
+        var weak = Map.of("title", "Madagascar 2", "fit", "WEAK_MATCH", "reason", "Có động vật trong thiên nhiên.");
+        var ungraded = Map.of("title", "Cậu Bé Rừng Xanh", "reason", "Có một con mèo lớn.");
+        var answer = Map.of("question", "Con vật đó có chiếc đuôi rất dài không?", "movies", List.of(weak, ungraded));
+        var response = json.valueToTree(Map.of("candidates", List.of(Map.of("finishReason", "STOP", "content",
+            Map.of("parts", List.of(Map.of("text", json.writeValueAsString(answer))))))));
+        var decoded = GeminiMovieAssistant.decode(json, response);
+        assertThat(decoded.movies()).isEmpty();
+        assertThat(decoded.question()).contains("đuôi rất dài");
+    }
+
+    @Test void unclearVersionNeverShowsAnInventedYearOrCatalogAbsence() throws Exception {
+        var guess = Map.of("title", "Marsupilami", "year", "2012", "fit", "KEY_MATCH", "editionUnclear", true);
+        var answer = Map.of("question", "", "movies", List.of(guess));
+        var response = json.valueToTree(Map.of("candidates", List.of(Map.of("finishReason", "STOP", "content",
+            Map.of("parts", List.of(Map.of("text", json.writeValueAsString(answer))))))));
+        var finder = new MovieFinder(new SmartMovieSearch(provider(2012, true)));
+        try {
+            var result = finder.verify(GeminiMovieAssistant.decode(json, response));
+            var match = result.matches().get(0);
+            assertThat(match.title()).isEqualTo("Marsupilami");
+            assertThat(match.year()).isEmpty();
+            assertThat(match.id()).isNull();
+            assertThat(match.catalogStatus()).isEqualTo("edition_unconfirmed");
+            assertThat(result.question()).endsWith("?");
         } finally { finder.close(); }
     }
 

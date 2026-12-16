@@ -50,16 +50,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const detailCache = new Map<string, Promise<MovieDetail>>();
 
 export type FinderMatch = {
-  id: string | null; title: string; year?: string; poster?: string; reason: string; unverified?: string;
-  catalogStatus: 'matched' | 'not_found' | 'unverified';
+  id: string | null; title: string; originalTitle?: string; year?: string; poster?: string; reason: string; unverified?: string;
+  catalogStatus: 'matched' | 'not_found' | 'unverified' | 'edition_unconfirmed';
 };
-export type FinderReply = { message: string; matches: FinderMatch[]; question?: string; newSearch?: boolean };
+export type FinderFocus = { id: string | null; title: string; originalTitle?: string; year?: string };
+export type FinderReply = { message: string; matches: FinderMatch[]; question?: string; newSearch?: boolean; keepClues?: boolean };
 
 export const api = {
-  findMovie: (clues: string[], signal?: AbortSignal) => request<FinderReply>('/api/movies/finder', {
+  findMovie: (clues: string[], signal?: AbortSignal, focus?: FinderFocus) => request<FinderReply>('/api/movies/finder', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clues }),
+    body: JSON.stringify({ clues, focus }),
     signal,
   }),
   listOpenRooms: async (signal?: AbortSignal): Promise<RoomSummary[]> => {

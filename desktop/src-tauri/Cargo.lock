@@ -4830,7 +4830,7 @@ dependencies = [
 
 [[package]]
 name = "xem-cung-desktop"
-version = "3.2.5"
+version = "3.2.6"
 dependencies = [
  "axum",
  "serde",

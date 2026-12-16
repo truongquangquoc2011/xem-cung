@@ -7604,7 +7604,6 @@ input:disabled {
   border-bottom: 1px solid var(--border);
 }
 .movie-finder-header h2 { margin: 0; font-size: 15px; }
-.movie-finder-header small { display: block; color: var(--muted); font-size: 11px; }
 .movie-finder-emblem {
   display: grid; flex: none; place-items: center; width: 32px; height: 32px;
   color: #ff8a94; border-radius: 10px; background: #b9243329;
