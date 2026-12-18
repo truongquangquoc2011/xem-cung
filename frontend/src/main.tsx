@@ -7,7 +7,10 @@ import { HomePage } from './pages/HomePage';
 import { MovieBrowsePage } from './pages/MovieBrowsePage';
 import { RoomPage } from './pages/RoomPage';
 import { WatchPage } from './pages/WatchPage';
+import { webVisitTotal } from './webVisits';
 import './styles.css';
+
+void webVisitTotal();
 
 // Không dùng StrictMode: nó mount 2 lần khi dev, làm WebSocket vào/ra phòng 2 lần.
 createRoot(document.getElementById('root')!).render(

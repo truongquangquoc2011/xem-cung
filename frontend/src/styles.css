@@ -829,6 +829,16 @@ input:disabled {
   border-top: 1px solid var(--border);
 }
 
+.footer-visits {
+  display: block;
+  margin-top: 2px;
+}
+
+.footer-visits strong {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
 /* =========================================================
    TICKET (nhập tên / lỗi phòng)
    ========================================================= */

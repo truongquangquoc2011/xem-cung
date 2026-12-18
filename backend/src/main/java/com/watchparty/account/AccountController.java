@@ -38,6 +38,7 @@ public class AccountController {
     private final AccountRecoveryMail mail;
     private final Map<String, Session> tokens = new HashMap<>();
     private final AccountRateLimit rateLimit = new AccountRateLimit(Clock.systemUTC());
+    private final AccountRateLimit visitRateLimit = new AccountRateLimit(Clock.systemUTC());
     private final byte[] dummySalt = random(16);
 
     @Autowired
@@ -109,6 +110,24 @@ public class AccountController {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         String username = owner(token);
         return username == null ? new Library(null, List.of(), List.of(), List.of(), mail.available(), false) : library(username);
+    }
+
+    public record VisitTotal(long total) {}
+
+    @GetMapping("/web-visits")
+    public VisitTotal webVisits(HttpServletResponse response) throws IOException {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        return new VisitTotal(storage.visits(false));
+    }
+
+    @PostMapping("/web-visits")
+    public VisitTotal recordWebVisit(@RequestHeader("X-XemCung-Visit") String intent, HttpServletRequest request,
+                                     HttpServletResponse response) throws IOException {
+        response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        if (!"1".equals(intent)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (!visitRateLimit.allow("web-visit", request.getRemoteAddr(), ""))
+            return new VisitTotal(storage.visits(false));
+        return new VisitTotal(storage.visits(true));
     }
 
     @GetMapping("/rooms")

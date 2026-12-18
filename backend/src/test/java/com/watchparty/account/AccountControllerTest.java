@@ -40,6 +40,23 @@ class AccountControllerTest {
         return new Cookie("xemcung_session", header.split(";", 2)[0].split("=", 2)[1]);
     }
 
+    @Test void visitTotalIsPublicReadOnlyOnGetAndPersistsAcrossRestart() throws Exception {
+        Path file = directory.resolve("accounts.json");
+        MockMvc server = app(file);
+        String route = "/api/account/web-visits";
+        server.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        server.perform(post(route)).andExpect(status().isBadRequest());
+        for (int expected : new int[] {1, 2}) {
+            server.perform(post(route).header("X-XemCung-Visit", "1"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(expected));
+        }
+        server.perform(get(route)).andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2));
+        app(file).perform(get(route)).andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-store"))
+                .andExpect(jsonPath("$.total").value(2));
+        assertThat(file).doesNotExist();
+    }
+
     @Test void syncsAcrossSessionsAndRestartWithoutLeakingAcrossAccounts() throws Exception {
         Path file = directory.resolve("accounts.json");
         MockMvc server = app(file);

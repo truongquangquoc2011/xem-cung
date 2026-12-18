@@ -18,6 +18,7 @@ import static com.watchparty.account.AccountController.Database;
 interface AccountStorage extends AutoCloseable {
     Account find(String username) throws IOException;
     boolean replace(String username, Account expected, Account next) throws IOException;
+    long visits(boolean increment) throws IOException;
     boolean secureCookie();
     @Override default void close() {}
 
@@ -43,6 +44,21 @@ interface AccountStorage extends AutoCloseable {
         @Override public synchronized Account find(String username) { return accounts.get(username); }
         @Override public boolean secureCookie() { return false; }
 
+        @Override public synchronized long visits(boolean increment) throws IOException {
+            Path counter = file.resolveSibling(file.getFileName() + ".visits");
+            long total = Files.exists(counter) ? Long.parseLong(Files.readString(counter).trim()) : 0;
+            if (!increment) return total;
+            Files.createDirectories(counter.getParent());
+            Path temp = Files.createTempFile(counter.getParent(), ".visits-", ".tmp");
+            try {
+                Files.writeString(temp, Long.toString(total + 1));
+                Files.move(temp, counter, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                return total + 1;
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+        }
+
         @Override public synchronized boolean replace(String username, Account expected, Account next) throws IOException {
             if (!Objects.equals(accounts.get(username), expected)) return false;
             Map<String, Account> data = new HashMap<>(accounts);
@@ -66,6 +82,7 @@ interface AccountStorage extends AutoCloseable {
     final class PostgresStorage implements AccountStorage {
         private final ObjectMapper json;
         private final HikariDataSource pool;
+        private volatile boolean visitsReady;
 
         PostgresStorage(ObjectMapper json, String url, String username, String password) {
             if (!url.startsWith("jdbc:postgresql://")) throw new IllegalStateException("Invalid PostgreSQL account URL");
@@ -126,6 +143,44 @@ interface AccountStorage extends AutoCloseable {
                 return statement.executeUpdate() == 1;
             } catch (SQLException e) {
                 throw new IOException("Could not write account storage", e);
+            }
+        }
+
+        private synchronized void initVisits() throws SQLException {
+            if (visitsReady) return;
+            try (var conn = pool.getConnection(); var sql = conn.createStatement()) {
+                conn.setAutoCommit(false);
+                try {
+                    sql.execute("""
+                            CREATE TABLE IF NOT EXISTS xemcung_accounts.web_visit_total (
+                                id integer PRIMARY KEY CHECK (id = 1),
+                                total bigint NOT NULL CHECK (total >= 0)
+                            )
+                            """);
+                    sql.execute("REVOKE ALL ON TABLE xemcung_accounts.web_visit_total FROM PUBLIC");
+                    sql.execute("ALTER TABLE xemcung_accounts.web_visit_total ENABLE ROW LEVEL SECURITY");
+                    conn.commit();
+                    visitsReady = true;
+                } catch (SQLException e) {
+                    conn.rollback();
+                    throw e;
+                }
+            }
+        }
+
+        @Override public long visits(boolean increment) throws IOException {
+            String query = increment ? """
+                    INSERT INTO xemcung_accounts.web_visit_total AS counter (id, total) VALUES (1, 1)
+                    ON CONFLICT (id) DO UPDATE SET total = counter.total + 1 RETURNING total
+                    """ : "SELECT total FROM xemcung_accounts.web_visit_total WHERE id = 1";
+            try {
+                if (!visitsReady) initVisits();
+                try (var conn = pool.getConnection(); var statement = conn.createStatement();
+                     var result = statement.executeQuery(query)) {
+                    return result.next() ? result.getLong(1) : 0;
+                }
+            } catch (SQLException e) {
+                throw new IOException("Could not access web visit total", e);
             }
         }
 

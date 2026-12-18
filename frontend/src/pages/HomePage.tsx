@@ -9,6 +9,7 @@ import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
+import { WebVisitCount } from '../components/WebVisitCount';
 import { CloseIcon, FlameIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { MovieSearchInput } from '../components/MovieSearchInput';
@@ -1086,6 +1087,7 @@ export function HomePage() {
           Đồ án môn học · Video YouTube, kho phim qua API và link video công khai.
           <br />
           Phiên bản web: {import.meta.env.VITE_APP_VERSION}
+          <WebVisitCount />
         </span>
       </footer>
     </div>

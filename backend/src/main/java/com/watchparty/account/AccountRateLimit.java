@@ -17,6 +17,8 @@ final class AccountRateLimit {
         long now = clock.millis();
         buckets.entrySet().removeIf(e -> e.getValue().until() <= now);
         if (buckets.size() >= 10_000) return false;
+        if ("web-visit".equals(operation))
+            return take("web-visit:global", 2000, now) && take("web-visit:peer:" + peer, 40, now);
         int serverLimit = "register".equals(operation) ? 80 : 600;
         int peerLimit = "register".equals(operation) ? 15 : 100;
         boolean outboundMail = "forgot-password".equals(operation) || "link-email".equals(operation);

@@ -36,4 +36,30 @@ class AccountPostgresTest {
             assertFalse(restarted.replace(id, original, original));
         }
     }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "XEMCUNG_TEST_POSTGRES_URL", matches = "^jdbc:postgresql://127\\.0\\.0\\.1:.*$")
+    void visitIncrementsAreAtomicAndPersistAfterRestart() throws Exception {
+        var mapper = new ObjectMapper();
+        String url = System.getenv("XEMCUNG_TEST_POSTGRES_URL");
+        String user = System.getenv("XEMCUNG_TEST_POSTGRES_USER");
+        String password = System.getenv("XEMCUNG_TEST_POSTGRES_PASSWORD");
+        long before;
+        var workers = java.util.concurrent.Executors.newFixedThreadPool(4);
+        try (var store = AccountStorage.postgres(mapper, url, user, password)) {
+            before = store.visits(false);
+            var results = workers.invokeAll(java.util.Collections.<java.util.concurrent.Callable<Long>>nCopies(12,
+                    () -> store.visits(true)));
+            var totals = new java.util.HashSet<Long>();
+            for (var result : results) totals.add(result.get());
+            assertEquals(12, totals.size());
+            assertEquals(before + 12, store.visits(false));
+        } finally {
+            workers.shutdownNow();
+        }
+        try (var restarted = AccountStorage.postgres(mapper, url, user, password)) {
+            assertEquals(before + 12, restarted.visits(false));
+        }
+    }
+
 }
