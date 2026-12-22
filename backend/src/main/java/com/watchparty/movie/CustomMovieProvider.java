@@ -43,7 +43,6 @@ public class CustomMovieProvider implements MovieProvider {
     private static final Pattern VSMOV_EMBED = Pattern.compile("^https?://([A-Za-z0-9.-]+\\.streamvsmov\\.com)/video/([A-Za-z0-9-]+)$");
 
     private final RestClient http;
-    private final RestClient nguonCFallbackHttp;
     private final boolean isNguonC;
     private final boolean isPhimApi;
 
@@ -56,10 +55,6 @@ public class CustomMovieProvider implements MovieProvider {
         this.isPhimApi = cleanBase.contains("phimapi.com") || cleanBase.contains("kkphim");
         this.http = RestClient.builder()
                 .baseUrl(cleanBase)
-                .defaultHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
-                .build();
-        this.nguonCFallbackHttp = RestClient.builder()
-                .baseUrl("https://phim.nguonc.com/api")
                 .defaultHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
                 .build();
     }
@@ -372,20 +367,6 @@ public class CustomMovieProvider implements MovieProvider {
 
         boolean okStatus = root != null && (root.path("status").asBoolean(false)
                 || "success".equalsIgnoreCase(text(root.path("status"))));
-        boolean usedNguonCFallback = false;
-        if (!okStatus && !isNguonC) {
-            try {
-                root = nguonCFallbackHttp.get()
-                        .uri("/film/{slug}", id)
-                        .retrieve()
-                        .body(JsonNode.class);
-                okStatus = root != null && (root.path("status").asBoolean(false)
-                        || "success".equalsIgnoreCase(text(root.path("status"))));
-                usedNguonCFallback = okStatus;
-            } catch (Exception ignored) {
-                /* không có trên Nguồn C */
-            }
-        }
         if (!okStatus || root == null) {
             throw new IllegalArgumentException("Không tìm thấy phim");
         }
@@ -405,8 +386,8 @@ public class CustomMovieProvider implements MovieProvider {
                 : text(movie.path("content"));
         String description = HTML_TAG.matcher(rawDesc).replaceAll("").strip();
         String year = extractYear(movie);
-        String defaultImgBase = (isPhimApi && !usedNguonCFallback) ? "https://phimimg.com" : text(root.path("pathImage"));
-        String poster = resolveImage(movie, defaultImgBase, isPhimApi && !usedNguonCFallback);
+        String defaultImgBase = isPhimApi ? "https://phimimg.com" : text(root.path("pathImage"));
+        String poster = resolveImage(movie, defaultImgBase, isPhimApi);
 
         JsonNode servers = movie.path("episodes").isArray() ? movie.path("episodes") : root.path("episodes");
         int serverCount = servers.isArray() ? servers.size() : 0;

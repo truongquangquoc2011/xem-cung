@@ -21,6 +21,7 @@ interface Props extends PlayerCallbacks {
   onOpenEpisodes?(): void;
   episodeLoading?: boolean;
   hasNextEpisode?: boolean;
+  nextEpisodeTitle?: string;
   onNextEpisode?(): void;
   onToggleFullscreen?(): void;
   isFullscreen?: boolean;
@@ -35,6 +36,7 @@ export function VideoPlayer({
   onOpenEpisodes,
   episodeLoading,
   hasNextEpisode,
+  nextEpisodeTitle,
   onNextEpisode,
   onToggleFullscreen,
   isFullscreen,
@@ -53,6 +55,7 @@ export function VideoPlayer({
       onOpenEpisodes={onOpenEpisodes}
       episodeLoading={episodeLoading}
       hasNextEpisode={hasNextEpisode}
+      nextEpisodeTitle={nextEpisodeTitle}
       onNextEpisode={onNextEpisode}
       onToggleFullscreen={onToggleFullscreen}
       isFullscreen={isFullscreen}

@@ -38,6 +38,7 @@ interface Props extends PlayerCallbacks {
   onOpenEpisodes?(): void;
   episodeLoading?: boolean;
   hasNextEpisode?: boolean;
+  nextEpisodeTitle?: string;
   onNextEpisode?(): void;
   onToggleFullscreen?(): void;
   isFullscreen?: boolean;
@@ -74,6 +75,7 @@ export function HtmlVideoPlayer({
   onOpenEpisodes,
   episodeLoading = false,
   hasNextEpisode,
+  nextEpisodeTitle,
   onNextEpisode,
   onToggleFullscreen,
   isFullscreen = false,
@@ -83,11 +85,27 @@ export function HtmlVideoPlayer({
   const hideTimerRef = useRef<number | undefined>(undefined);
   const cb = useRef(callbacks);
   cb.current = callbacks;
+  const onNextRef = useRef(onNextEpisode);
+  onNextRef.current = onNextEpisode;
 
   const [subtitles, setSubtitles] = useState<SubtitleTrack[]>([]);
   const [ccEnabled, setCcEnabled] = useState(true);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(true);
+  const [autoNextLeft, setAutoNextLeft] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (autoNextLeft === null) return;
+    if (autoNextLeft <= 0) {
+      setAutoNextLeft(null);
+      onNextRef.current?.();
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setAutoNextLeft((prev) => (prev === null ? null : prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [autoNextLeft]);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [bufferedEnd, setBufferedEnd] = useState(0);
@@ -465,6 +483,13 @@ export function HtmlVideoPlayer({
           togglePlay();
         }}
         onDoubleClick={onToggleFullscreen}
+        onEnded={() => {
+          if (hasNextEpisode && onNextRef.current) {
+            setAutoNextLeft(5);
+          }
+        }}
+        onPlay={() => setAutoNextLeft(null)}
+        onSeeking={() => setAutoNextLeft(null)}
       >
         {subtitles.map((sub) => (
           <track
@@ -792,6 +817,36 @@ export function HtmlVideoPlayer({
           </div>
         </div>
       </div>
+      {autoNextLeft !== null && hasNextEpisode && onNextEpisode && (
+        <div className="auto-next-card" role="status" aria-live="polite">
+          <div className="auto-next-meta">
+            <span className="auto-next-kicker">Tập tiếp theo sau {autoNextLeft}s</span>
+            {nextEpisodeTitle && <strong className="auto-next-title">{nextEpisodeTitle}</strong>}
+          </div>
+          <div className="auto-next-actions">
+            <button
+              type="button"
+              className="auto-next-btn primary"
+              onClick={() => {
+                setAutoNextLeft(null);
+                onNextEpisode();
+              }}
+            >
+              <SkipForwardIcon /> Xem ngay
+            </button>
+            <button
+              type="button"
+              className="auto-next-btn"
+              onClick={() => setAutoNextLeft(null)}
+            >
+              Hủy
+            </button>
+          </div>
+          <div className="auto-next-bar" aria-hidden="true">
+            <span style={{ width: `${Math.max(0, Math.min(100, ((5 - autoNextLeft) / 5) * 100))}%` }} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

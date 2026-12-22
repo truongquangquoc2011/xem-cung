@@ -669,6 +669,7 @@ export function RoomPage() {
                   onOpenEpisodes={() => void openEpisodePicker()}
                   episodeLoading={episodeLoading}
                   hasNextEpisode={Boolean(nextEp)}
+                  nextEpisodeTitle={nextEp ? formatEpisodeLabel(nextEp.name) : undefined}
                   onNextEpisode={handleNextEpisode}
                   onToggleFullscreen={toggleFullscreen}
                   isFullscreen={isFullscreen}
@@ -722,6 +723,25 @@ export function RoomPage() {
                   </span>
                 ))}
               </div>
+
+              {isFullscreen && source && connected && !sync.needsGesture && !playerError && (
+                <div className="fs-react-bar" aria-label="Thả cảm xúc nhanh">
+                  {(['❤️', '😂', '😱', '🔥', '👏'] as const).map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      className="fs-react-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        room.sendChat(emoji);
+                      }}
+                      title={`Thả ${emoji}`}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {epModalOpen &&
                 createPortal(

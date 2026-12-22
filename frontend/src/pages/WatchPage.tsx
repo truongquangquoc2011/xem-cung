@@ -310,6 +310,7 @@ export function WatchPage() {
                 episodesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
               hasNextEpisode={Boolean(next)}
+              nextEpisodeTitle={next ? formatEpisodeLabel(next.name) : undefined}
               onNextEpisode={() => next && goToEpisode(detail!.episodes.indexOf(next))}
               onToggleFullscreen={toggleFullscreen}
               isFullscreen={isFullscreen}
