@@ -5,7 +5,7 @@
       "destination": "/api/share?phim=:id"
     },
     {
-      "source": "/((?!api/|phim/|robots\\.txt|share-fallback\\.png|download\\.html|desktop-version\\.json|xem-cung-mark\\.svg).*)",
+      "source": "/((?!api/|phim/|robots\\.txt|share-fallback\\.png|share-home-v1\\.jpg|download\\.html|desktop-version\\.json|xem-cung-mark\\.svg).*)",
       "destination": "/index.html"
     }
   ]
