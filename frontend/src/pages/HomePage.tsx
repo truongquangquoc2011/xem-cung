@@ -119,9 +119,13 @@ export function HomePage() {
   useEffect(() => {
     if (!noelSeason) return;
     let alive = true;
-    const featured = Promise.all(NOEL_FEATURED.map(async ([id, year]) => {
-      const detail = await withDeadline(api.movieDetail(id), 7000).catch(() => null);
-      const movie = verifiedNoelMovie(detail, id, year);
+    const featured = Promise.all(NOEL_FEATURED.map(async ([id, year, query]) => {
+      const [detail, search] = await Promise.all([
+        withDeadline(api.movieDetail(id), 7000).catch(() => null),
+        withDeadline(api.searchMovies(query, 1), 7000).catch(() => ({ items: [] as MovieSummary[] })),
+      ]);
+      const summary = search.items.find(movie => movie.id === id && movie.year === year);
+      const movie = verifiedNoelMovie(detail, id, year, summary);
       return { movie, detail };
     }));
     Promise.all([

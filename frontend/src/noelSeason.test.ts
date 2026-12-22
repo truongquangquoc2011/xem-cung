@@ -40,6 +40,10 @@ describe('verified Christmas carousel', () => {
     expect(verifiedNoelMovie(movie, movie.id, '1990')?.backdrop).toBe('wide');
     expect(verifiedNoelMovie(movie, movie.id, '1992')).toBeNull();
     expect(verifiedNoelMovie({ ...movie, backdrop: 'poster' }, movie.id, '1990')).toBeNull();
+    const olderBackend = { ...movie, backdrop: undefined };
+    const search = { id: movie.id, year: '1990', title: movie.title, poster: 'poster', backdrop: 'wide', currentEpisode: 'Full', quality: 'FHD' };
+    expect(verifiedNoelMovie(olderBackend, movie.id, '1990', search)).toMatchObject({ backdrop: 'wide', quality: 'FHD' });
+    expect(verifiedNoelMovie(olderBackend, movie.id, '1990', { ...search, id: 'wrong' })).toBeNull();
     expect(verifiedNoelMovie({ ...movie, episodes: [] }, movie.id, '1990')).toBeNull();
   });
 });
