@@ -7,6 +7,7 @@ interface Props {
   /** URL tập đang chiếu (để đánh dấu & mở đúng bản). */
   playingUrl?: string;
   disabled?: boolean;
+  singleLabel?: string;
   onPick(ep: Episode): void;
 }
 
@@ -14,7 +15,7 @@ interface Props {
  * Chọn tập thông minh: tách theo bản (Vietsub / Thuyết minh / Lồng tiếng...),
  * sắp đúng thứ tự, lọc nhanh kiểu "5", "10-20", "cuối".
  */
-export function EpisodePicker({ episodes, playingUrl, disabled, onPick }: Props) {
+export function EpisodePicker({ episodes, playingUrl, disabled, singleLabel, onPick }: Props) {
   const groups = useMemo(() => groupEpisodes(episodes), [episodes]);
   const [activeKey, setActiveKey] = useState(() => groupOfUrl(groups, playingUrl)?.key ?? '');
   const [query, setQuery] = useState('');
@@ -45,7 +46,7 @@ export function EpisodePicker({ episodes, playingUrl, disabled, onPick }: Props)
         disabled={disabled}
         onClick={() => onPick(ep)}
       >
-        {playingUrl === ep.url ? 'Đang chiếu' : 'Chiếu cho cả phòng'}
+        {playingUrl === ep.url ? 'Đang chiếu' : singleLabel ?? 'Chiếu cho cả phòng'}
       </button>
     );
   }

@@ -1,30 +1,26 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
+import { preloadImages, usePageReveal, withDeadline } from '../pageLoading';
+import { PageLoading } from '../components/PageLoading';
 import { useAccount } from '../account';
 import { useRoomDisplayName } from '../hooks/useRoomDisplayName';
-import { RoomHub } from '../components/RoomHub';
-import { AccountButton, WatchLaterButton, WatchLaterRow } from '../components/AccountControls';
+import { WatchLaterRow } from '../components/AccountControls';
 import { ContinueRow } from '../components/ContinueRow';
 import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
+import { SiteNav } from '../components/SiteNav';
 import { WebVisitCount } from '../components/WebVisitCount';
 import { CloseIcon, FlameIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
-import { MovieSearchInput } from '../components/MovieSearchInput';
-import { FavoriteMovieButton, movieDetailPath, ShareMovieButton } from '../components/MovieSocialActions';
-import { MovieTrailerButton } from '../components/MovieTrailerButton';
-import { EMPTY_MOVIE_FILTERS, type MovieFilters } from '../components/MovieFilterDrawer';
+import { movieDetailPath } from '../components/MovieSocialActions';
 import { PosterRow } from '../components/PosterRow';
-import { QuickFilter } from '../components/QuickFilter';
 import { listProgress, removeProgress } from '../progress';
 import {
-  COUNTRY_CATEGORY_SLUGS,
   HOT_PERIODS,
   MOVIE_CATEGORIES,
   MOVIE_COUNTRIES,
-  MOVIE_GENRES,
   type HotPeriod,
 } from '../constants/movies';
 import type { MovieDetail, MovieSummary, VideoSource } from '../types';
@@ -82,12 +78,8 @@ export function HomePage() {
   const navigate = useNavigate();
   const location = useLocation();
   const nameRef = useRef<HTMLInputElement>(null);
-  const navSearchInputRef = useRef<HTMLInputElement>(null);
-  const navSearchControlRef = useRef<HTMLDivElement>(null);
-  const { username } = useAccount();
+  const { username, ready: accountReady, watchLater } = useAccount();
   const { name, setName } = useRoomDisplayName(username);
-  const [navSearchOpen, setNavSearchOpen] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [roomTitleInput, setRoomTitleInput] = useState('');
   const [roomPinInput, setRoomPinInput] = useState('');
   const [createRoomOpen, setCreateRoomOpen] = useState(false);
@@ -107,59 +99,15 @@ export function HomePage() {
     moreSeries: [],
   });
   const [categoryFeedsLoaded, setCategoryFeedsLoaded] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [heroFeedLoaded, setHeroFeedLoaded] = useState(false);
   const [, setGuestProgressRevision] = useState(0);
   const continueItems = listProgress();
 
   // Tìm kiếm & lọc thể loại ngay trên trang chủ (giữ nguyên từ khoá khi quay lại)
-  const [searchInput, setSearchInput] = useState(() => {
-    try {
-      return sessionStorage.getItem('xemcung.home.query') ?? '';
-    } catch {
-      return '';
-    }
-  });
   // Phim hot theo thời gian (today / week / month)
   const [hotPeriod, setHotPeriod] = useState<HotPeriod>('today');
   const [hotItems, setHotItems] = useState<MovieSummary[]>([]);
-  const [hotLoading, setHotLoading] = useState(false);
-  const [posterDetail, setPosterDetail] = useState<MovieDetail | null>(null);
-  const [posterDetailLoading, setPosterDetailLoading] = useState(false);
-
-  const sharedMovieId = new URLSearchParams(location.search).get('phim');
-  const detailRequest = useRef(0);
-
-  useEffect(() => {
-    if (!sharedMovieId || sharedMovieId.length > 300) {
-      setPosterDetail(null);
-      setPosterDetailLoading(false);
-      return;
-    }
-    const request = ++detailRequest.current;
-    setPosterDetail(null);
-    setPosterDetailLoading(true);
-    void api.movieDetail(sharedMovieId).then((movie) => {
-      if (request === detailRequest.current) setPosterDetail(movie);
-    }).catch(() => {
-      if (request === detailRequest.current) setError('Không tìm thấy phim từ liên kết này.');
-    }).finally(() => {
-      if (request === detailRequest.current) setPosterDetailLoading(false);
-    });
-    return () => { if (request === detailRequest.current) detailRequest.current++; };
-  }, [sharedMovieId]);
-
-  const closePosterDetail = () => {
-    detailRequest.current++;
-    setPosterDetail(null);
-    setPosterDetailLoading(false);
-    if (sharedMovieId) {
-      const params = new URLSearchParams(location.search);
-      params.delete('phim');
-      const query = params.toString();
-      navigate(query ? '/?' + query : '/', { replace: true });
-    }
-  };
-
+  const [hotLoading, setHotLoading] = useState(true);
   // Chọn tập cho phim nhiều tập trước khi tạo phòng
   const [pickedDetail, setPickedDetail] = useState<MovieDetail | null>(null);
 
@@ -172,7 +120,8 @@ export function HomePage() {
   const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
   const [heroIndex, setHeroIndex] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
-  const [heroDetails, setHeroDetails] = useState<Record<string, MovieDetail>>({});
+  const [heroDetails, setHeroDetails] = useState<Record<string, MovieDetail | null>>({});
+  const heroRevision = useRef(0);
 
   useEffect(() => {
     if (!createRoomOpen) return;
@@ -187,63 +136,29 @@ export function HomePage() {
   }, [createRoomOpen, busy]);
 
   useEffect(() => {
-    if (!navSearchOpen) return;
-
-    navSearchInputRef.current?.focus();
-    const handlePointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !navSearchControlRef.current?.contains(event.target)) {
-        setNavSearchOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setNavSearchOpen(false);
-    };
-    document.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [navSearchOpen]);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [mobileMenuOpen]);
-
-  useEffect(() => {
     let cancelled = false;
-    api.searchMovies('', 1).then((p) => setPopular(p.items)).catch(() => {});
-    api.searchMovies('', 2).then((p) => setMore(p.items)).catch(() => {});
     Promise.allSettled([
-      api.searchMovies('', 1, 'phim-le'),
-      api.searchMovies('', 2, 'phim-le'),
-      api.searchMovies('', 1, 'phim-bo'),
-      api.searchMovies('', 2, 'phim-bo'),
-    ]).then((results) => {
-      const getItems = (result: (typeof results)[number], label: string) => {
-        if (result.status === 'rejected') {
-          console.error(`Không tải được danh sách ${label}:`, result.reason);
-          return [];
-        }
-        return result.value.items;
-      };
+      withDeadline(api.searchMovies('', 1)),
+      withDeadline(api.searchMovies('', 2)),
+      withDeadline(api.searchMovies('', 1, 'phim-le')),
+      withDeadline(api.searchMovies('', 2, 'phim-le')),
+      withDeadline(api.searchMovies('', 1, 'phim-bo')),
+      withDeadline(api.searchMovies('', 2, 'phim-bo')),
+    ]).then(results => {
       if (cancelled) return;
-      setCategoryFeeds({
-        newMovies: getItems(results[0], 'phim lẻ mới'),
-        moreMovies: getItems(results[1], 'phim lẻ'),
-        newSeries: getItems(results[2], 'phim bộ mới'),
-        moreSeries: getItems(results[3], 'phim bộ'),
-      });
+      const items = (i: number) => {
+        const result = results[i];
+        return result.status === 'fulfilled' ? result.value.items : [];
+      };
+      setPopular(items(0)); setMore(items(1));
+      setCategoryFeeds({ newMovies: items(2), moreMovies: items(3), newSeries: items(4), moreSeries: items(5) });
       setCategoryFeedsLoaded(true);
+      if (results.every(result => result.status === 'rejected')) setError('Chưa kết nối được kho phim. Tải lại trang để thử lại nhé.');
     });
     Promise.allSettled(
-      MOVIE_COUNTRIES.map(({ slug }) => api.searchMovies('', 1, slug, '')),
+      MOVIE_COUNTRIES.map(({ slug }) => withDeadline(api.searchMovies('', 1, slug, ''))),
     ).then((countryResults) => {
+      if (cancelled) return;
       const combined = countryResults.flatMap((result, index): HeroSlide[] => {
         if (result.status !== 'fulfilled') return [];
         const country = MOVIE_COUNTRIES[index];
@@ -256,43 +171,30 @@ export function HomePage() {
         setHeroIndex(Math.floor(Math.random() * combined.length));
       }
       setHeroSlides(combined);
+      setHeroFeedLoaded(true);
     });
-    const onScroll = () => setScrolled(window.scrollY > 40);
-    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       cancelled = true;
-      window.removeEventListener('scroll', onScroll);
     };
   }, []);
 
-  // Chỉ tải chi tiết phim đang hiện trên banner (trước đây tải cùng lúc cả 6 phim)
-  const activeHeroId = heroSlides[heroIndex]?.movie.id;
+  const activeHeroId = heroFeedLoaded && categoryFeedsLoaded ? (heroSlides[heroIndex]?.movie.id ?? popular[0]?.id) : undefined;
+  const activeHeroSettled = !activeHeroId || Object.prototype.hasOwnProperty.call(heroDetails, activeHeroId);
   useEffect(() => {
-    if (!activeHeroId || heroDetails[activeHeroId]) return;
+    if (!activeHeroId || activeHeroSettled) return;
     let cancelled = false;
-    api
-      .movieDetail(activeHeroId)
-      .then((d) => !cancelled && setHeroDetails((prev) => ({ ...prev, [activeHeroId]: d })))
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [activeHeroId, heroDetails]);
-
-  useEffect(() => {
-    if (heroSlides.length <= 1 || heroPaused) return;
-    const timer = window.setInterval(() => {
-      setHeroIndex((i) => (i + 1) % heroSlides.length);
-    }, 6000);
-    return () => window.clearInterval(timer);
-  }, [heroSlides.length, heroPaused]);
+    withDeadline(api.movieDetail(activeHeroId), 12000)
+      .catch(() => null)
+      .then(d => { if (!cancelled) setHeroDetails(prev => ({ ...prev, [activeHeroId]: d })); });
+    return () => { cancelled = true; };
+  }, [activeHeroId, activeHeroSettled]);
 
   useEffect(() => {
     let cancelled = false;
     setHotLoading(true);
-    api
-      .searchMovies('', 1, '', hotPeriod)
-      .then((p) => {
+    withDeadline(api.searchMovies('', 1, '', hotPeriod))
+      .then(async (p) => {
+        await preloadImages(p.items.slice(0, 12).map(m => m.poster));
         if (!cancelled) setHotItems(p.items);
       })
       .catch(() => {})
@@ -304,32 +206,13 @@ export function HomePage() {
     };
   }, [hotPeriod]);
 
-  const navigateToMovies = (
-    query = '',
-    category = '',
-    filters: MovieFilters = EMPTY_MOVIE_FILTERS,
-  ) => {
-    const params = new URLSearchParams();
-    if (query) params.set('q', query);
-    if (category) params.set('category', category);
-    Object.entries(filters).forEach(([key, value]) => {
-      if (value) params.set(key, value);
-    });
-    const search = params.toString();
-    navigate(`/movies${search ? `?${search}` : ''}`);
-  };
-
-  const selectQuickCountry = (country: string) => {
-    navigateToMovies('', '', { ...EMPTY_MOVIE_FILTERS, country });
-  };
-
   const activeSlide = heroSlides[heroIndex] ?? (
     popular[0] ? { movie: popular[0], country: '', tagLabel: 'Mới cập nhật' } : null
   );
   const activeDetail = activeSlide ? heroDetails[activeSlide.movie.id] : undefined;
   const heroBg = activeSlide?.movie.backdrop || activeSlide?.movie.poster;
   const seenHomepageMovieIds = new Set(heroSlides.map((slide) => slide.movie.id));
-  const visibleHotItems = takeUniqueMovies(hotLoading ? [] : hotItems, seenHomepageMovieIds, 12);
+  const visibleHotItems = takeUniqueMovies(hotItems, seenHomepageMovieIds, 12);
   const newMovieItems = takeUniqueMovies(categoryFeeds.newMovies, seenHomepageMovieIds);
   const newSeriesItems = takeUniqueMovies(categoryFeeds.newSeries, seenHomepageMovieIds);
   const movieFeedIds = new Set(
@@ -340,14 +223,14 @@ export function HomePage() {
   );
   const topMovieItems = takeUniqueMovies(
     [
-      ...(!hotLoading ? hotItems.filter((movie) => movieFeedIds.has(movie.id)) : []),
+      ...(hotItems.filter((movie) => movieFeedIds.has(movie.id))),
       ...categoryFeeds.moreMovies,
     ],
     seenHomepageMovieIds,
   );
   const topSeriesItems = takeUniqueMovies(
     [
-      ...(!hotLoading ? hotItems.filter((movie) => seriesFeedIds.has(movie.id)) : []),
+      ...(hotItems.filter((movie) => seriesFeedIds.has(movie.id))),
       ...categoryFeeds.moreSeries,
     ],
     seenHomepageMovieIds,
@@ -369,6 +252,39 @@ export function HomePage() {
     seenHomepageMovieIds,
   );
   const visibleMoreItems = takeUniqueMovies(more, seenHomepageMovieIds, 24);
+
+  const initialImages = [
+    heroBg, ...heroSlides.map(slide => slide.movie.backdrop || slide.movie.poster),
+    ...continueItems.map(movie => movie.poster), ...watchLater.map(movie => movie.poster),
+    ...[newMovieItems, newSeriesItems, topMovieItems, topSeriesItems, dubbedItems, voicedItems, visibleHotItems, visibleMoreItems]
+      .flatMap(row => row.slice(0, 6).map(movie => movie.poster)),
+  ];
+  const pageReady = usePageReveal('home',
+    categoryFeedsLoaded && heroFeedLoaded && !hotLoading && accountReady && activeHeroSettled,
+    initialImages);
+
+  async function chooseHero(index: number) {
+    const slide = heroSlides[index];
+    if (!slide || index === heroIndex) return;
+    const revision = ++heroRevision.current;
+    const [detail] = await Promise.all([
+      Object.prototype.hasOwnProperty.call(heroDetails, slide.movie.id)
+        ? Promise.resolve(heroDetails[slide.movie.id])
+        : withDeadline(api.movieDetail(slide.movie.id), 12000).catch(() => null),
+      preloadImages([slide.movie.backdrop || slide.movie.poster]),
+    ]);
+    if (revision !== heroRevision.current) return;
+    setHeroDetails(prev => ({ ...prev, [slide.movie.id]: detail }));
+    setHeroIndex(index);
+  }
+  useEffect(() => {
+    if (!pageReady || heroSlides.length <= 1 || heroPaused) return;
+    const timer = window.setTimeout(() => void chooseHero((heroIndex + 1) % heroSlides.length), 6000);
+    return () => window.clearTimeout(timer);
+  // The next slide is selected using the current visible index, not a stale interval.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageReady, heroIndex, heroSlides, heroPaused]);
+  useEffect(() => () => { heroRevision.current++; }, []);
 
   const requireName = () => {
     const n = name.trim();
@@ -414,27 +330,7 @@ export function HomePage() {
 
   const openPosterDetail = (m: MovieSummary) => {
     setError(null);
-    navigate(movieDetailPath(m.id));
-  };
-
-  const filterByMetadata = (
-    kind: 'country' | 'genre' | 'tag' | 'director' | 'actor',
-    value: string,
-  ) => {
-    setPosterDetail(null);
-    const normalize = (text: string) =>
-      text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-    if (kind === 'country') {
-      const country = MOVIE_COUNTRIES.find((option) => normalize(option.label) === normalize(value));
-      navigate(`/movies?${country ? `country=${country.slug}` : `q=${encodeURIComponent(value)}`}`);
-      return;
-    }
-    if (kind === 'genre') {
-      const genre = MOVIE_CATEGORIES.find((option) => normalize(option.label) === normalize(value));
-      navigate(`/movies?${genre ? `category=${genre.slug}` : `q=${encodeURIComponent(value)}`}`);
-      return;
-    }
-    navigate(`/movies?${kind}=${encodeURIComponent(value)}`);
+    navigate(movieDetailPath(m.id), { state: { preview: m, from: location.pathname + location.search } });
   };
 
   /** Xem một mình: mở trang xem riêng, không tạo phòng, không cần nhập tên. */
@@ -463,162 +359,17 @@ export function HomePage() {
     }
   };
 
-  const submitHomeSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = searchInput.trim();
-    try {
-      sessionStorage.setItem('xemcung.home.query', searchInput);
-    } catch {
-      /* ignore */
-    }
-    setNavSearchOpen(false);
-    navigateToMovies(q);
-  };
+  const selectHomeCategory = (slug: string) => navigate('/movies' + (slug ? '?category=' + encodeURIComponent(slug) : ''));
 
-  const selectHomeCategory = (slug: string) => {
-    const filters = COUNTRY_CATEGORY_SLUGS.includes(slug)
-      ? { ...EMPTY_MOVIE_FILTERS, country: '' }
-      : EMPTY_MOVIE_FILTERS;
-    navigateToMovies('', slug, filters);
-  };
+  if (!pageReady) return <PageLoading label="Đang tải trang chủ…"/>;
 
   return (
     <div className="home">
-      <nav className={`topnav ${scrolled ? 'solid' : ''} ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
-        <Logo size="lg" />
-        <div className="topnav-menu-panel" id="home-mobile-menu">
-          <div className="nav-mobile-header">
-            <Logo />
-            <button
-              className="icon-btn"
-              type="button"
-              aria-label="Đóng menu"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m6 6 12 12M18 6 6 18" />
-              </svg>
-            </button>
-          </div>
-          <section className="nav-mobile-section">
-            <p className="nav-mobile-section-title">Khám phá phim</p>
-            <div className="topnav-quick-filters">
-              <QuickFilter
-                filterId="genre"
-                label="Thể loại"
-                allLabel="Tất cả thể loại"
-                value=""
-                options={MOVIE_GENRES}
-                onSelect={selectHomeCategory}
-              />
-              <button
-                className="quick-filter-trigger quick-category-link"
-                type="button"
-                aria-pressed={false}
-                onClick={() => selectHomeCategory('phim-bo')}
-              >
-                Phim bộ
-              </button>
-              <button
-                className="quick-filter-trigger quick-category-link"
-                type="button"
-                aria-pressed={false}
-                onClick={() => selectHomeCategory('phim-le')}
-              >
-                Phim lẻ
-              </button>
-              <button
-                className="quick-filter-trigger quick-category-link"
-                type="button"
-                aria-pressed={false}
-                onClick={() => selectHomeCategory('phim-chieu-rap')}
-              >
-                Phim chiếu rạp
-              </button>
-              <QuickFilter
-                filterId="country"
-                label="Quốc gia"
-                allLabel="Tất cả quốc gia"
-                value=""
-                options={MOVIE_COUNTRIES}
-                onSelect={selectQuickCountry}
-              />
-            </div>
-          </section>
-          <div className="nav-download-wrap">
-              {!(
-                window.location.hostname === 'tauri.localhost' ||
-                window.location.protocol === 'tauri:' ||
-                '__TAURI_INTERNALS__' in window ||
-                '__TAURI__' in window
-              ) && (
-                <a className="btn btn-primary" href="/download.html" title="Tải Xem Cùng Desktop (Windows / macOS)">
-                  Tải App
-                </a>
-              )}
-          </div>
-        </div>
-        <div className="nav-search-control" ref={navSearchControlRef}>
-          <AccountButton onOpen={() => setNavSearchOpen(false)} />
-          <button
-            className={`icon-btn nav-search-toggle ${navSearchOpen ? 'active' : ''}`}
-            type="button"
-            aria-label="Tìm kiếm phim"
-            aria-expanded={navSearchOpen}
-            aria-controls="home-nav-search"
-            onClick={() => setNavSearchOpen((open) => !open)}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="10.8" cy="10.8" r="6.8" />
-              <path d="m16 16 4.5 4.5" />
-            </svg>
-          </button>
-          {navSearchOpen && (
-            <div className="nav-search-panel" id="home-nav-search">
-              <form className="nav-search-form" onSubmit={submitHomeSearch}>
-                <MovieSearchInput
-                  inputRef={navSearchInputRef}
-                  value={searchInput}
-                  onChange={setSearchInput}
-                  onClear={() => {
-                    setSearchInput('');
-                    try { sessionStorage.removeItem('xemcung.home.query'); } catch { /* browser storage disabled */ }
-                  }}
-                />
-                <button className="btn btn-primary" type="submit">
-                  Tìm
-                </button>
-              </form>
-            </div>
-          )}
-        </div>
-        <RoomHub displayName={name} onOpen={() => setNavSearchOpen(false)}
-          onCreate={() => { setError(null); setCreateRoomOpen(true); }} />
-        <button
-          className="icon-btn nav-menu-toggle"
-          type="button"
-          aria-label={mobileMenuOpen ? 'Đóng menu' : 'Mở menu'}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="home-mobile-menu"
-          onClick={() => setMobileMenuOpen((open) => !open)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            {mobileMenuOpen ? <path d="m6 6 12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
-          </svg>
-        </button>
-        {mobileMenuOpen && (
-          <button
-            className="nav-menu-backdrop"
-            type="button"
-            aria-label="Đóng menu"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-        )}
-      </nav>
+      <SiteNav displayName={name} onCreateRoom={() => { setError(null); setCreateRoomOpen(true); }} />
 
       <header
         className="hero hero-cinema"
-        onMouseEnter={() => setHeroPaused(true)}
+        onMouseEnter={() => { heroRevision.current++; setHeroPaused(true); }}
         onMouseLeave={() => setHeroPaused(false)}
       >
         <div
@@ -701,7 +452,7 @@ export function HomePage() {
                   key={slide.movie.id}
                   type="button"
                   className={`hero-thumb ${idx === heroIndex ? 'active' : ''}`}
-                  onClick={() => setHeroIndex(idx)}
+                  onClick={() => void chooseHero(idx)}
                   title={slide.movie.title}
                 >
                   { (slide.movie.backdrop || slide.movie.poster) && (
@@ -808,6 +559,7 @@ export function HomePage() {
                   type="button"
                   role="tab"
                   aria-selected={hotPeriod === p.key}
+                  disabled={hotLoading}
                   className={`filter-pill hot ${hotPeriod === p.key ? 'active' : ''}`}
                   onClick={() => setHotPeriod(p.key)}
                 >
@@ -816,13 +568,8 @@ export function HomePage() {
               ))}
             </div>
           </div>
-          <PosterRow
-            title=""
-            items={visibleHotItems}
-            busyId={busy}
-            ranked
-            onPick={openPosterDetail}
-          />
+          {visibleHotItems.length ? <PosterRow title="" items={visibleHotItems} busyId={busy} ranked onPick={openPosterDetail} />
+            : <p className="muted">Chưa có phim xếp hạng trong kỳ này.</p>}
         </section>
 
         {visibleMoreItems.length > 0 && (
@@ -1009,73 +756,6 @@ export function HomePage() {
                   />
                 </div>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {(posterDetailLoading || posterDetail) && (
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && closePosterDetail()}>
-          <div className="modal movie-detail-modal" role="dialog" aria-modal="true" aria-label={posterDetail?.title ?? 'Chi tiết phim'}>
-            <header className="modal-head">
-              <h2>Chi tiết phim</h2>
-              <button className="btn btn-ghost icon" type="button" onClick={closePosterDetail} aria-label="Đóng">
-                <CloseIcon />
-              </button>
-            </header>
-            <div className="modal-body">
-              {posterDetailLoading && <div className="spinner" aria-label="Đang tải" />}
-              {posterDetail && (
-                <div className={`movie-detail ${posterDetail.poster ? '' : 'no-poster'}`}>
-                  {posterDetail.poster && (
-                    <div className="detail-backdrop" style={{ backgroundImage: `url(${posterDetail.poster})` }} aria-hidden="true" />
-                  )}
-                  {posterDetail.poster && (
-                    <img src={posterDetail.poster} alt={posterDetail.title} className="detail-poster" />
-                  )}
-                  <div className="detail-summary">
-                    <h3>{posterDetail.title}</h3>
-                    {posterDetail.originalTitle && posterDetail.originalTitle !== posterDetail.title && (
-                      <p className="detail-original-title">{posterDetail.originalTitle}</p>
-                    )}
-                    {posterDetail.year && <p className="muted">{posterDetail.year}</p>}
-                  </div>
-                  <div className="detail-info">
-                    <MovieMetadata detail={posterDetail} onSelect={filterByMetadata} />
-                    {posterDetail.description && <p className="detail-desc">{posterDetail.description}</p>}
-                    <div className="movie-detail-actions">
-                      <div className="movie-detail-action-row">
-                        {posterDetail.episodes.length > 0 && (
-                        <button
-                          className="btn btn-primary"
-                          type="button"
-                          onClick={() => navigate(`/xem/${encodeURIComponent(posterDetail.id)}?tap=0`)}
-                        >
-                          <PlayIcon /> Xem phim
-                        </button>
-                        )}
-                        <FavoriteMovieButton movie={posterDetail} />
-                        <ShareMovieButton movie={posterDetail} />
-                        <WatchLaterButton movie={posterDetail} />
-                        <MovieTrailerButton trailerUrl={posterDetail.trailerUrl} movieTitle={posterDetail.title} />
-                      </div>
-                      {posterDetail.episodes.length > 1 && (
-                          <EpisodePicker
-                            episodes={posterDetail.episodes}
-                            onPick={(episode) => {
-                              const episodeIndex = posterDetail.episodes.findIndex(
-                                (candidate) => candidate.url === episode.url,
-                              );
-                              if (episodeIndex >= 0) {
-                                navigate(`/xem/${encodeURIComponent(posterDetail.id)}?tap=${episodeIndex}`);
-                              }
-                            }}
-                          />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </div>

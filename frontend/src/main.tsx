@@ -1,14 +1,22 @@
 import { MovieFinderChat } from './components/MovieFinderChat';
 import { AccountDialog } from './components/AccountControls';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { DesktopUpdateBanner } from './components/DesktopUpdateBanner';
 import { HomePage } from './pages/HomePage';
+import { MovieDetailPage } from './pages/MovieDetailPage';
+import { movieDetailPath } from './components/MovieSocialActions';
 import { MovieBrowsePage } from './pages/MovieBrowsePage';
 import { RoomPage } from './pages/RoomPage';
 import { WatchPage } from './pages/WatchPage';
 import { webVisitTotal } from './webVisits';
 import './styles.css';
+
+function HomeEntry() {
+  const [params] = useSearchParams();
+  const film = params.get('phim');
+  return film && film.length <= 300 ? <Navigate to={movieDetailPath(film)} replace /> : <HomePage />;
+}
 
 void webVisitTotal();
 
@@ -19,7 +27,8 @@ createRoot(document.getElementById('root')!).render(
     <AccountDialog />
     <MovieFinderChat />
     <Routes>
-      <Route path="/" element={<HomePage />} />
+      <Route path="/" element={<HomeEntry />} />
+      <Route path="/phim/:movieId" element={<MovieDetailPage />} />
       <Route path="/movies" element={<MovieBrowsePage />} />
       <Route path="/room/:roomId" element={<RoomPage />} />
       <Route path="/xem/:movieId" element={<WatchPage />} />

@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { RoomHub } from '../components/RoomHub';
-import { AccountButton, WatchLaterButton } from '../components/AccountControls';
+import { AccountButton } from '../components/AccountControls';
 import { api } from '../api';
+import { useAccount } from '../account';
+import { preloadImages, withDeadline } from '../pageLoading';
+import { PageLoading } from '../components/PageLoading';
 import {
   COUNTRY_CATEGORY_SLUGS,
   MOVIE_CATEGORIES,
@@ -18,13 +21,10 @@ import {
 } from '../components/MovieFilterDrawer';
 import { Logo } from '../components/Logo';
 import { QuickFilter } from '../components/QuickFilter';
-import { MovieMetadata } from '../components/MovieMetadata';
-import { EpisodePicker } from '../components/EpisodePicker';
 import { MovieSearchInput } from '../components/MovieSearchInput';
-import { FavoriteMovieButton, ShareMovieButton } from '../components/MovieSocialActions';
-import { MovieTrailerButton } from '../components/MovieTrailerButton';
-import { ArrowLeftIcon, ArrowRightIcon, CloseIcon, PlayIcon, SearchIcon } from '../components/UiIcons';
-import type { MovieDetail, MoviePage } from '../types';
+import { movieDetailPath } from '../components/MovieSocialActions';
+import { ArrowLeftIcon, ArrowRightIcon, PlayIcon, SearchIcon } from '../components/UiIcons';
+import type { MoviePage } from '../types';
 
 function readFilters(params: URLSearchParams): MovieFilters {
   return {
@@ -56,10 +56,9 @@ export function MovieBrowsePage() {
   const filters = useMemo(() => readFilters(searchParams), [searchParams]);
   const [queryInput, setQueryInput] = useState(query);
   const [data, setData] = useState<MoviePage | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loadedKey, setLoadedKey] = useState('');
+  const { ready: accountReady } = useAccount();
   const [error, setError] = useState<string | null>(null);
-  const [movieDetail, setMovieDetail] = useState<MovieDetail | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
   const [personImage, setPersonImage] = useState<{ imageUrl: string; sourceUrl: string } | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const [draftFilters, setDraftFilters] = useState<MovieFilters>(filters);
@@ -75,48 +74,28 @@ export function MovieBrowsePage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [mobileMenuOpen]);
 
-  useEffect(() => {
-    if (!metadataProfileName) {
-      setPersonImage(null);
-      return;
-    }
-    const controller = new AbortController();
-    setPersonImage(null);
-    api.personImage(metadataProfileName, controller.signal)
-      .then((image) => setPersonImage(image.imageUrl ? image : null))
-      .catch((requestError: Error) => {
-        if (requestError.name !== 'AbortError') {
-          console.warn(`Không tải được ảnh đại diện của ${metadataProfileName}:`, requestError);
-        }
-      });
-    return () => controller.abort();
-  }, [metadataProfileName]);
-
+  const requestKey = JSON.stringify([query, page, category, filters.country, actor, director, tag]);
+  const loading = loadedKey !== requestKey;
   useEffect(() => {
     const controller = new AbortController();
-    setLoading(true);
     setError(null);
-    api
-      .searchMovies(
-        query,
-        page,
-        category,
-        '',
-        controller.signal,
-        filters.country,
-        actor,
-        director,
-        tag,
-      )
-      .then(setData)
-      .catch((requestError: Error) => {
-        if (requestError.name !== 'AbortError') setError(requestError.message);
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
-      });
+    const films = withDeadline(api.searchMovies(query, page, category, '', controller.signal, filters.country, actor, director, tag));
+    const profile = metadataProfileName
+      ? withDeadline(api.personImage(metadataProfileName, controller.signal), 5000)
+        .then(image => image.imageUrl ? image : null).catch(() => null)
+      : Promise.resolve(null);
+    Promise.allSettled([films, profile]).then(async ([movies, person]) => {
+      if (controller.signal.aborted) return;
+      const nextData = movies.status === 'fulfilled' ? movies.value : null;
+      const nextPerson = person.status === 'fulfilled' ? person.value : null;
+      await preloadImages([nextPerson?.imageUrl, ...(nextData?.items ?? []).map(movie => movie.poster)]);
+      if (controller.signal.aborted) return;
+      setData(nextData); setPersonImage(nextPerson);
+      setError(movies.status === 'rejected' ? (movies.reason as Error).message : null);
+      setLoadedKey(requestKey);
+    });
     return () => controller.abort();
-  }, [query, page, category, filters.country, actor, director, tag]);
+  }, [requestKey, query, page, category, filters.country, actor, director, tag, metadataProfileName]);
 
   const updateParams = (values: Record<string, string>) => {
     setSearchParams((current) => {
@@ -175,38 +154,6 @@ export function MovieBrowsePage() {
     setFilterOpen(false);
   };
 
-  const openMovieDetail = async (id: string) => {
-    setMovieDetail(null);
-    setDetailLoading(true);
-    try {
-      setMovieDetail(await api.movieDetail(id));
-    } catch (requestError) {
-      setError((requestError as Error).message);
-    } finally {
-      setDetailLoading(false);
-    }
-  };
-
-  const filterByMetadata = (
-    kind: 'country' | 'genre' | 'tag' | 'director' | 'actor',
-    value: string,
-  ) => {
-    setMovieDetail(null);
-    const normalize = (text: string) =>
-      text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-    if (kind === 'country') {
-      const country = MOVIE_COUNTRIES.find((option) => normalize(option.label) === normalize(value));
-      navigate(`/movies?${country ? `country=${country.slug}` : `q=${encodeURIComponent(value)}`}`);
-      return;
-    }
-    if (kind === 'genre') {
-      const genre = MOVIE_CATEGORIES.find((option) => normalize(option.label) === normalize(value));
-      navigate(`/movies?${genre ? `category=${genre.slug}` : `q=${encodeURIComponent(value)}`}`);
-      return;
-    }
-    navigate(`/movies?${kind}=${encodeURIComponent(value)}`);
-  };
-
   const matchingMovies = sortMovies(
     filterMovies(data?.items ?? [], filters),
     filters.sort,
@@ -228,6 +175,7 @@ export function MovieBrowsePage() {
     draftFilters.country === filters.country
       ? filterMovies(data?.items ?? [], draftFilters).length
       : 0;
+  if (loading || !accountReady) return <PageLoading label="Đang tải kho phim…"/>;
   return (
     <div className="movie-browse-page">
       <nav className={`topnav solid movie-browse-nav ${mobileMenuOpen ? 'mobile-menu-open' : ''}`}>
@@ -443,7 +391,7 @@ export function MovieBrowsePage() {
                     key={movie.id}
                     className="movie-card"
                     type="button"
-                    onClick={() => void openMovieDetail(movie.id)}
+                    onClick={() => navigate(movieDetailPath(movie.id), { state: { preview: movie, from: "/movies?" + searchParams.toString() } })}
                   >
                     <div className="poster-wrap">
                       {movie.poster && <img src={movie.poster} alt="" loading="lazy" />}
@@ -496,72 +444,6 @@ export function MovieBrowsePage() {
           onApply={applyFilters}
           onClear={() => setDraftFilters({ ...EMPTY_MOVIE_FILTERS })}
         />
-      )}
-      {(detailLoading || movieDetail) && (
-        <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setMovieDetail(null)}>
-          <div className="modal movie-detail-modal" role="dialog" aria-modal="true" aria-label={movieDetail?.title ?? 'Chi tiết phim'}>
-            <header className="modal-head">
-              <h2>Chi tiết phim</h2>
-              <button className="btn btn-ghost icon" type="button" onClick={() => setMovieDetail(null)} aria-label="Đóng">
-                <CloseIcon />
-              </button>
-            </header>
-            <div className="modal-body">
-              {detailLoading && <div className="spinner" aria-label="Đang tải" />}
-              {movieDetail && (
-                <div className={`movie-detail ${movieDetail.poster ? '' : 'no-poster'}`}>
-                  {movieDetail.poster && (
-                    <div className="detail-backdrop" style={{ backgroundImage: `url(${movieDetail.poster})` }} aria-hidden="true" />
-                  )}
-                  {movieDetail.poster && (
-                    <img src={movieDetail.poster} alt={movieDetail.title} className="detail-poster" />
-                  )}
-                  <div className="detail-summary">
-                    <h3>{movieDetail.title}</h3>
-                    {movieDetail.originalTitle && movieDetail.originalTitle !== movieDetail.title && (
-                      <p className="detail-original-title">{movieDetail.originalTitle}</p>
-                    )}
-                    {movieDetail.year && <p className="muted">{movieDetail.year}</p>}
-                  </div>
-                  <div className="detail-info">
-                    <MovieMetadata detail={movieDetail} onSelect={filterByMetadata} />
-                    {movieDetail.description && <p className="detail-desc">{movieDetail.description}</p>}
-                    <div className="movie-detail-actions">
-                      <div className="movie-detail-action-row">
-                        {movieDetail.episodes.length > 0 && (
-                        <button
-                          className="btn btn-primary"
-                          type="button"
-                          onClick={() => navigate(`/xem/${encodeURIComponent(movieDetail.id)}?tap=0`)}
-                        >
-                          <PlayIcon /> Xem phim
-                        </button>
-                        )}
-                        <FavoriteMovieButton movie={movieDetail} />
-                        <ShareMovieButton movie={movieDetail} />
-                        <WatchLaterButton movie={movieDetail} />
-                        <MovieTrailerButton trailerUrl={movieDetail.trailerUrl} movieTitle={movieDetail.title} />
-                      </div>
-                      {movieDetail.episodes.length > 1 && (
-                          <EpisodePicker
-                            episodes={movieDetail.episodes}
-                            onPick={(episode) => {
-                              const episodeIndex = movieDetail.episodes.findIndex(
-                                (candidate) => candidate.url === episode.url,
-                              );
-                              if (episodeIndex >= 0) {
-                                navigate(`/xem/${encodeURIComponent(movieDetail.id)}?tap=${episodeIndex}`);
-                              }
-                            }}
-                          />
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

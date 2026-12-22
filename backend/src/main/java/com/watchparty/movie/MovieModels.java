@@ -35,7 +35,15 @@ public final class MovieModels {
     public record MovieDetail(String id, String title, String originalTitle, String description, String year,
                               String poster, List<Episode> episodes, String duration, List<String> countries,
                               List<String> genres, List<String> tags, List<String> directors, List<String> actors,
-                              String trailerUrl) {
+                              String trailerUrl, String backdrop) {
+        public MovieDetail(String id, String title, String originalTitle, String description, String year,
+                           String poster, List<Episode> episodes, String duration, List<String> countries,
+                           List<String> genres, List<String> tags, List<String> directors, List<String> actors,
+                           String trailerUrl) {
+            this(id, title, originalTitle, description, year, poster, episodes, duration, countries,
+                    genres, tags, directors, actors, trailerUrl, poster);
+        }
+
         public MovieDetail(String id, String title, String originalTitle, String description, String year,
                            String poster, List<Episode> episodes, String duration, List<String> countries,
                            List<String> genres, List<String> tags, List<String> directors, List<String> actors) {

@@ -7,11 +7,12 @@ import { CloseIcon } from './UiIcons';
 type Movie = { id: string; title: string; poster?: string };
 
 export function movieDetailPath(id: string) {
-  return '/?' + new URLSearchParams({ phim: id }).toString();
+  return '/phim/' + encodeURIComponent(id);
 }
 
 export function movieShareUrl(id: string, origin: string, desktop = false) {
-  return new URL(movieDetailPath(id), desktop ? 'https://xem-cung.vercel.app' : origin).href;
+  const webOrigin = desktop ? 'https://xem-cung.vercel.app' : origin;
+  return new URL(movieDetailPath(id), webOrigin).href;
 }
 
 function Heart({ filled }: { filled: boolean }) {

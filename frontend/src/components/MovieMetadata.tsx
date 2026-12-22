@@ -48,7 +48,7 @@ export function MovieMetadata({ detail, onSelect }: Props) {
   return (
     <dl className="movie-metadata">
       {textRows.map((row) => (
-        <div className="movie-metadata-row" key={row.label}>
+        <div className="movie-metadata-row" data-field={row.kind ?? 'duration'} key={row.label}>
           <dt>{row.label}:</dt>
           {row.values.length > 0 ? (
             <dd className="movie-metadata-chips">
@@ -71,7 +71,7 @@ export function MovieMetadata({ detail, onSelect }: Props) {
         </div>
       ))}
       {listRows.map((row) => (
-        <div className="movie-metadata-row" key={row.label}>
+        <div className="movie-metadata-row" data-field={row.kind ?? 'duration'} key={row.label}>
           <dt>{row.label}:</dt>
           <dd className="movie-metadata-chips">
             {row.values?.map((value) => onSelect ? (

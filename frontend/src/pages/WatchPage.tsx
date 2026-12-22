@@ -2,7 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { accountSnapshot, useAccount } from '../account';
 import { api } from '../api';
+import { withDeadline } from '../pageLoading';
+import { PageLoading } from '../components/PageLoading';
 import { EpisodePicker } from '../components/EpisodePicker';
+import { movieDetailPath } from '../components/MovieSocialActions';
 import { Logo } from '../components/Logo';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { VideoPlayer } from '../components/VideoPlayer';
@@ -44,14 +47,13 @@ export function WatchPage() {
   /** Vị trí / độ dài đọc gần nhất — dùng khi lưu, vì lúc rời trang trình phát có thể đã bị huỷ. */
   const lastRef = useRef({ pos: 0, dur: 0 });
   const episodesRef = useRef<HTMLElement>(null);
-  const { ref: stageRef, isFullscreen, pseudo, toggle: toggleFullscreen } = useStageFullscreen<HTMLDivElement>();
+  const { ref: stageRef, isFullscreen, pseudo, toggle: toggleFullscreen } = useStageFullscreen<HTMLDivElement>(Boolean(accountReady && detail?.id === movieId));
 
   useEffect(() => {
     let cancelled = false;
     setDetail(null);
     setError(null);
-    api
-      .movieDetail(movieId)
+    withDeadline(api.movieDetail(movieId))
       .then((d) => !cancelled && setDetail(d))
       .catch((e: Error) => !cancelled && setError(e.message));
     return () => {
@@ -270,12 +272,14 @@ export function WatchPage() {
     );
   }
 
+  if (!accountReady || !detail || detail.id !== movieId) return <PageLoading label="Đang tải phim…"/>;
+
   const meta = [detail?.year, multi && ep ? episodeLabel : null].filter(Boolean).join(' · ');
 
   return (
     <div className="watch">
       <header className="watch-top">
-        <Link to="/" className="watch-back" aria-label="Về trang chủ">
+        <Link to={movieDetailPath(movieId)} className="watch-back" aria-label="Về chi tiết phim">
           <ArrowLeftIcon />
         </Link>
         <Logo />

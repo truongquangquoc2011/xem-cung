@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api';
+import { preloadImages, withDeadline } from '../pageLoading';
 import { HOT_PERIODS, MOVIE_CATEGORIES, type HotPeriod } from '../constants/movies';
 import type { MovieDetail, MoviePage, VideoSource } from '../types';
 import { toVideoSource } from '../utils';
@@ -47,7 +48,9 @@ export function MovieLibrary({
   const [page, setPage] = useState(1);
   const [data, setData] = useState<MoviePage | null>(null);
   const [detail, setDetail] = useState<MovieDetail | null>(initialDetail);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
   const [error, setError] = useState<string | null>(null);
 
   // Lưu từ khoá tìm kiếm kho phim vào sessionStorage
@@ -80,14 +83,17 @@ export function MovieLibrary({
     const ctrl = new AbortController();
     setLoading(true);
     setError(null);
-    api
-      .searchMovies(submitted, page, category, period, ctrl.signal)
-      .then((d) => setData(d))
+    const request = ++revision.current;
+    withDeadline(api.searchMovies(submitted, page, category, period, ctrl.signal))
+      .then(async (d) => {
+        await preloadImages(d.items.map(movie => movie.poster));
+        if (!ctrl.signal.aborted && revision.current === request) setData(d);
+      })
       .catch((e: Error) => {
-        if (e.name !== 'AbortError') setError(e.message);
+        if (e.name !== 'AbortError' && revision.current === request) setError(e.message);
       })
       .finally(() => {
-        if (!ctrl.signal.aborted) setLoading(false);
+        if (!ctrl.signal.aborted && revision.current === request) setLoading(false);
       });
     return () => ctrl.abort();
   }, [submitted, page, category, period]);
@@ -101,14 +107,15 @@ export function MovieLibrary({
   const openDetail = (id: string) => {
     setLoading(true);
     setError(null);
-    api
-      .movieDetail(id)
-      .then((d) => {
-        setDetail(d);
-        onRememberDetail?.(d);
+    const request = ++revision.current;
+    withDeadline(api.movieDetail(id))
+      .then(async (d) => {
+        await preloadImages([d.backdrop, d.poster]);
+        if (revision.current !== request) return;
+        setDetail(d); onRememberDetail?.(d);
       })
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+      .catch((e: Error) => { if (revision.current === request) setError(e.message); })
+      .finally(() => { if (revision.current === request) setLoading(false); });
   };
 
   const search = (e: FormEvent) => {

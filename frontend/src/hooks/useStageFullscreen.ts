@@ -35,13 +35,14 @@ function unlockLandscape() {
  * Toàn màn hình cho khung phát: dùng Fullscreen API, trình duyệt không cho (iOS) thì
  * "giả toàn màn hình" bằng CSS (.stage.pseudo-fullscreen). Điện thoại tự xoay ngang.
  */
-export function useStageFullscreen<T extends HTMLElement>() {
+export function useStageFullscreen<T extends HTMLElement>(enabled = true) {
   const ref = useRef<T>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [pseudo, setPseudo] = useState(false);
   const nativeVideoRef = useRef<IOSVideo | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     const onChange = () => {
       const active = Boolean(document.fullscreenElement) || pseudo;
       setIsFullscreen(active);
@@ -71,7 +72,7 @@ export function useStageFullscreen<T extends HTMLElement>() {
       nativeVideoRef.current?.removeEventListener('webkitbeginfullscreen', onNativeEnter);
       nativeVideoRef.current?.removeEventListener('webkitendfullscreen', onNativeExit);
     };
-  }, []);
+  }, [enabled]);
 
   const toggle = useCallback(() => {
     const video = ref.current?.querySelector('video') as IOSVideo | null;

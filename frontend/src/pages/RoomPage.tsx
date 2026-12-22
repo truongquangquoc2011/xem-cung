@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { api, resolveApiUrl } from '../api';
+import { PageLoading } from '../components/PageLoading';
+import { withDeadline } from '../pageLoading';
 import { nextEpisode } from '../episodes';
 import { Chat } from '../components/Chat';
 import { EpisodePicker } from '../components/EpisodePicker';
@@ -76,6 +78,10 @@ function extractFranchiseBase(rawTitle: string): string {
 export function RoomPage() {
   const { roomId = '' } = useParams();
   const id = roomId.toUpperCase();
+  return <RoomScreen key={id} id={id}/>;
+}
+
+function RoomScreen({ id }: { id: string }) {
   const location = useLocation();
   const navigate = useNavigate();
   const navState = (location.state as NavState | null) ?? {};
@@ -98,14 +104,23 @@ export function RoomPage() {
   const [verifyingPin, setVerifyingPin] = useState(false);
 
   useEffect(() => {
-    api
-      .getRoom(id)
-      .then((info) => {
+    let stopped = false;
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      try {
+        const info = await withDeadline(api.getRoom(id));
+        if (stopped) return;
         setRoomMeta(info);
         setExists(true);
         if (!info.hasPin) setPinVerified(true);
-      })
-      .catch(() => setExists(false));
+      } catch (error) {
+        if (stopped) return;
+        if ((error as { status?: number }).status === 404) setExists(false);
+        else retry = setTimeout(check, 2500);
+      }
+    };
+    void check();
+    return () => { stopped = true; clearTimeout(retry); };
   }, [id]);
 
   const canConnect = Boolean(exists && name && (!roomMeta?.hasPin || pinVerified));
@@ -113,6 +128,8 @@ export function RoomPage() {
   const sync = usePlaybackSync({ state: room.state, serverNow: room.serverNow, control: room.control });
   const source = room.state?.source;
   const connected = room.status === 'connected' && room.me !== null;
+  const joinedOnce = useRef(false);
+  useEffect(() => { if (connected) joinedOnce.current = true; }, [connected]);
   const voice = useVoiceChat({
     me: room.me,
     members: room.members,
@@ -145,7 +162,7 @@ export function RoomPage() {
   const [relatedMovies, setRelatedMovies] = useState<MovieSummary[]>([]);
   const [relatedLoadingId, setRelatedLoadingId] = useState<string | null>(null);
   const { ref: stageRef, isFullscreen, pseudo: pseudoFullscreen, toggle: toggleFullscreen } =
-    useStageFullscreen<HTMLDivElement>();
+    useStageFullscreen<HTMLDivElement>(Boolean(exists && canConnect && (connected || joinedOnce.current)));
   const lastChatId = useRef<string | null>(null);
   const initialLoaded = useRef(false);
 
@@ -330,13 +347,13 @@ export function RoomPage() {
 
   // Giữ Render Free không bị ngủ giữa chừng khi cả phòng đang xem phim dài (chỉ ping khi đang ở trong phòng)
   useEffect(() => {
-    if (!roomId) return;
+    if (!id) return;
     const ping = () => {
       void fetch(resolveApiUrl('/api/time'), { cache: 'no-store' }).catch(() => undefined);
     };
     const timer = window.setInterval(ping, 4 * 60 * 1000);
     return () => window.clearInterval(timer);
-  }, [roomId]);
+  }, [id]);
 
   // Tin nhắn mới -> emoji bay lên hoặc chữ chạy ngang từ phải qua trái trên màn hình phim
   useEffect(() => {
@@ -517,6 +534,9 @@ export function RoomPage() {
       </main>
     );
   }
+
+  // Wait for the first snapshot only; keep the player mounted on reconnect.
+  if (exists === null || (canConnect && !connected && !joinedOnce.current)) return <PageLoading label="Đang kết nối phòng xem chung…" canExit/>;
 
   const ambient = source?.type === 'youtube' ? `https://i.ytimg.com/vi/${source.url}/hqdefault.jpg` : null;
 

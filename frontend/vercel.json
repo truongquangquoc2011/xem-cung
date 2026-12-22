@@ -1,7 +1,11 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|download\\.html|desktop-version\\.json|xem-cung-mark\\.svg).*)",
+      "source": "/phim/:id",
+      "destination": "/api/share?phim=:id"
+    },
+    {
+      "source": "/((?!api/|phim/|robots\\.txt|share-fallback\\.png|download\\.html|desktop-version\\.json|xem-cung-mark\\.svg).*)",
       "destination": "/index.html"
     }
   ]

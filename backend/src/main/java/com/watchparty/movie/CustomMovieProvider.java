@@ -431,7 +431,8 @@ public class CustomMovieProvider implements MovieProvider {
                 firstTextList(movie, "tag", "tags", "keyword", "keywords"),
                 firstTextList(movie, "director", "directors"),
                 firstTextList(movie, "actor", "actors", "cast"),
-                firstText(movie, "trailer_url", "trailerUrl", "trailer"));
+                firstText(movie, "trailer_url", "trailerUrl", "trailer"),
+                resolveBackdrop(movie, defaultImgBase, poster, isPhimApi));
     }
 
     /**

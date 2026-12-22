@@ -102,6 +102,7 @@ export interface MovieDetail {
   description?: string;
   year?: string;
   poster?: string;
+  backdrop?: string;
   episodes: Episode[];
   duration?: string;
   countries?: string[];
