@@ -62,7 +62,8 @@ export default async function handler(req, res) {
       output = await sharp(input, { limitInputPixels: 40_000_000 })
         .rotate().resize(WIDTH, HEIGHT, { fit: 'cover', position: 'centre' })
         .flatten({ background: '#101014' })
-        .composite([{ input: shareBrandOverlay, left: 24, top: 22 }])
+        // Keep branding inside the centered 16:10 and 16:9 preview crop.
+        .composite([{ input: shareBrandOverlay, left: 120, top: 40 }])
         .jpeg({ quality: 86, mozjpeg: true }).toBuffer();
       break;
     } catch {}

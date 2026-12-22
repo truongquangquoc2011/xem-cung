@@ -24,8 +24,10 @@ describe('same-domain link preview JPEG',()=>{
     expect(res.headers['Content-Type']).toBe('image/jpeg');
     expect(metadata).toMatchObject({format:'jpeg',width:1200,height:630});
     expect(String(mocked.mock.calls[1][0])).toBe(backdrop);
-    // The top-left watermark must include the site's white lettering.
-    const corner = await sharp(res.output).extract({left:24,top:22,width:247,height:64}).removeAlpha().raw().toBuffer();
+    // Simulate a messaging app cropping 1200x630 down to a centered 16:10 card.
+    // The entire watermark, including its left edge, must survive inside the card.
+    const card = await sharp(res.output).extract({left:96,top:0,width:1008,height:630}).png().toBuffer();
+    const corner = await sharp(card).extract({left:24,top:40,width:247,height:64}).removeAlpha().raw().toBuffer();
     let white = 0;
     for (let i=0;i<corner.length;i+=3) if (corner[i]>225 && corner[i+1]>225 && corner[i+2]>225) white++;
     expect(white).toBeGreaterThan(100);

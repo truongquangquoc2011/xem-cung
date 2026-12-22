@@ -1,5 +1,5 @@
 export const SITE = 'https://xem-cung.vercel.app';
-export const SHARE_VERSION = '3';
+export const SHARE_VERSION = '4';
 const PRODUCTION_METADATA_ORIGIN = 'https://xem-cung-c7q0.onrender.com';
 
 export function validMovieId(id) {
