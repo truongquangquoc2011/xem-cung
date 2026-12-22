@@ -430,7 +430,6 @@ export function HomePage() {
           aria-hidden="true"
         />
         <div className="hero-shade" aria-hidden="true" />
-        {noelEnabled && <div className="noel-hero-decor" aria-hidden="true" />}
 
         <div className="hero-content hero-cinema-content">
           <div className="hero-badges">

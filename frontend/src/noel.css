@@ -148,7 +148,7 @@
   line-height: 1;
 }
 
-/* ---------- Minimalist Logo Santa Hat ---------- */
+/* ---------- Tiny animated Santa on the logo ---------- */
 .logo-mark-wrap {
   position: relative;
   display: inline-flex;
@@ -156,21 +156,24 @@
   justify-content: center;
 }
 
-.noel-santa-hat {
+.noel-santa-climber {
   display: none;
 }
 
-html.noel-theme .noel-santa-hat {
+html.noel-theme .noel-santa-climber {
   display: block;
   position: absolute;
-  top: -10px;
-  left: -6px;
-  width: 21px;
-  height: 17px;
+  left: -.66em;
+  top: 1.04em;
+  width: 2.55em;
+  height: 3.46em;
+  max-width: none;
   pointer-events: none;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
-  transform: rotate(-13deg);
+  z-index: 2;
+  filter: drop-shadow(0 1px 2px #0008);
 }
+
+html.noel-theme .footer .noel-santa-climber { display: none; }
 
 /* ---------- Subtle Warm Winter Glow ---------- */
 html.noel-theme body {
@@ -228,26 +231,6 @@ html.noel-theme .ticket {
 }
 
 
-/* Evergreen corners frame the cinematic image, never the movie controls. */
-.noel-hero-decor { display: none; }
-html.noel-theme .noel-hero-decor {
-  position: absolute;
-  inset: 0;
-  display: block;
-  pointer-events: none;
-}
-.noel-hero-decor::before,
-.noel-hero-decor::after {
-  content: '';
-  position: absolute;
-  top: 66px;
-  width: clamp(190px, 27vw, 360px);
-  aspect-ratio: 360 / 126;
-  background: url('/noel-pine-swag.svg') center / contain no-repeat;
-  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .45));
-}
-.noel-hero-decor::before { left: -20px; transform: scaleX(-1); }
-.noel-hero-decor::after { right: -20px; }
 html.noel-theme .hero-cinema .hero-shade {
   box-shadow: inset 0 58px 100px -52px rgba(204, 156, 78, .28);
 }
@@ -266,8 +249,6 @@ html.noel-theme .noel-featured-row { display: contents; }
 html.noel-theme .noel-featured-row > .row { min-width: 0; }
 .noel-toggle-fab { bottom: max(14px, env(safe-area-inset-bottom)); }
 @media (max-width: 640px) {
-  .noel-hero-decor::before { display: none; }
-  .noel-hero-decor::after { top: 58px; width: 147px; right: -14px; }
   .noel-bulb { width: 6px; height: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -405,17 +386,6 @@ html.noel-theme .movie-finder-emblem { background: rgba(210,170,93,.15); color: 
 html.noel-theme .movie-finder-message.is-user { background: #53252a; border-color: #bd774f66; }
 html.noel-theme .footer { border-top-color: rgba(223,184,113,.22); }
 /* Room/watch pages: seasonal logo and subdued header only. No snow over the player. */
-html.noel-player-theme .noel-santa-hat {
-  display: block;
-  position: absolute;
-  top: -10px;
-  left: -6px;
-  width: 21px;
-  height: 17px;
-  pointer-events: none;
-  transform: rotate(-13deg);
-  filter: drop-shadow(0 2px 3px #0008);
-}
 html.noel-player-theme :is(.room-header, .watch-top) {
   border-bottom: 1px solid #dfb87138;
   background-image: linear-gradient(90deg, rgba(27,73,49,.12), transparent 40%, rgba(126,42,46,.10));

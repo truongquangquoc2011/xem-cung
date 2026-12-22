@@ -7,7 +7,7 @@ html.noel-download .bar::before {
   background-size: 120px 15px; filter: drop-shadow(0 0 4px #f4d29599);
 }
 html.noel-download .brand { position: relative; }
-html.noel-download .brand::before { content:''; position:absolute; top:-7px; left:-4px; width:21px; height:17px; transform:rotate(-13deg); background:url('/noel-santa-hat.svg') center/contain no-repeat; pointer-events:none; }
+html.noel-download .brand::before { content:''; position:absolute; top:calc(50% + 12px); left:-9px; width:51px; height:69px; background:url('/noel-santa-climber.svg') center/contain no-repeat; pointer-events:none; z-index:2; filter:drop-shadow(0 1px 2px #0008); }
 html.noel-download body::before, html.noel-download body::after {content:''; position:absolute; top:65px; width:clamp(160px,24vw,320px); aspect-ratio:360/126; background:url('/noel-pine-swag.svg') center/contain no-repeat; pointer-events:none; z-index:2; }
 html.noel-download body::before {left:0; transform:scaleX(-1);}
 html.noel-download body::after {right:0;}

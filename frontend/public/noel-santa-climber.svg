@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 62 84">
+  <style>
+    .rope-swing { animation: sway 3.6s ease-in-out infinite; transform-origin: 31px 2px; }
+    .climb { animation: climb 10.8s ease-in-out infinite; }
+    .arm-up { animation: reach .9s ease-in-out infinite alternate; transform-origin: 21px 24px; }
+    .arm-down { animation: reach-other .9s ease-in-out infinite alternate; transform-origin: 9px 23px; }
+    .boot-a { animation: step .9s ease-in-out infinite alternate; transform-origin: 11px 31px; }
+    .boot-b { animation: step .9s ease-in-out infinite alternate-reverse; transform-origin: 20px 31px; }
+    @keyframes sway { 0%,100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+    @keyframes climb {
+      0%,100% { transform: translate(19px,4px); }
+      8% { transform: translate(17px,12px); }
+      11% { transform: translate(17px,12px); }
+      19% { transform: translate(15px,23px); }
+      22% { transform: translate(15px,23px); }
+      30% { transform: translate(18px,34px); }
+      33% { transform: translate(18px,34px); }
+      41%,49% { transform: translate(23px,47px); }
+      57% { transform: translate(19px,36px); }
+      60% { transform: translate(19px,36px); }
+      68% { transform: translate(16px,25px); }
+      71% { transform: translate(16px,25px); }
+      79% { transform: translate(17px,14px); }
+      82% { transform: translate(17px,14px); }
+      91%,96% { transform: translate(19px,4px); }
+    }
+    @keyframes reach { from { transform: rotate(-13deg); } to { transform: rotate(12deg); } }
+    @keyframes reach-other { from { transform: rotate(-7deg); } to { transform: rotate(8deg); } }
+    @keyframes step { from { transform: rotate(-28deg) translateY(-2px); } to { transform: rotate(22deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; }
+      .climb { transform: translate(19px,5px); }
+    }
+  </style>
+  <!-- A subtly curved, softly swinging hemp rope tied beneath the logo. -->
+  <path d="M28 3q3-3 6 0q-3 3-6 0Z" fill="#e7ca92" stroke="#8f6135" stroke-width=".7"/>
+  <g class="rope-swing">
+    <path d="M31 2C36 18 23 26 29 41S39 59 35 72" stroke="#402b20" stroke-width="2.1" stroke-linecap="round" fill="none"/>
+    <path d="M31 2C36 18 23 26 29 41S39 59 35 72" stroke="#c5a272" stroke-width="1.35" stroke-linecap="round" fill="none"/>
+    <path d="M31 2C36 18 23 26 29 41S39 59 35 72" stroke="#f8e1b4" stroke-width=".55" stroke-dasharray="1.2 2.5" opacity=".8" fill="none"/>
+    <path d="M35 71q-2 2-.6 4q2-1 .6-4Z" fill="#dbc095" stroke="#8f6135" stroke-width=".5"/>
+  <g class="climb">
+    <g transform="translate(-2.5 -1) scale(.59)">
+    <g class="body" stroke-linecap="round" stroke-linejoin="round">
+      <!-- Boots and red suit -->
+      <g class="boot-a"><path d="M12 29v6" stroke="#af1829" stroke-width="5"/><path d="M10 35h4v3H8c-2 0-2-3 2-3" fill="#28212b"/></g>
+      <g class="boot-b"><path d="M19 29v6" stroke="#d62335" stroke-width="5"/><path d="M17 35h4l2 3h-6z" fill="#28212b"/></g>
+      <path d="M8 23Q15 19 22 23l1 9Q15 36 7 32Z" fill="#d92335" stroke="#9c1727" stroke-width=".7"/>
+      <path d="M8 30Q15 32 22 30" stroke="#38232c" stroke-width="3"/>
+      <rect x="14" y="29.1" width="4" height="3.2" rx=".7" fill="#ffd679"/><rect x="15.1" y="30" width="1.8" height="1.4" fill="#38232c"/>
+      <!-- Alternating climbing mittens -->
+      <g class="arm-down"><path d="M9 23Q15 29 24 26" stroke="#b61b2c" stroke-width="4.4" fill="none"/><path d="M22 26l2-.3" stroke="#fff7e8" stroke-width="4"/><ellipse cx="26" cy="26" rx="2.5" ry="2.8" fill="#f9e0cb"/></g>
+      <g class="arm-up"><path d="M21 24Q27 20 25 14" stroke="#e33140" stroke-width="4.6" fill="none"/><path d="M25 17l.3-1.8" stroke="#fff7e8" stroke-width="4"/><ellipse cx="25" cy="13.5" rx="2.5" ry="2.7" fill="#ffe5d0"/></g>
+      <!-- Chubby face, cheeks, beard and cap -->
+      <ellipse cx="15" cy="16" rx="10" ry="9" fill="#ffdfc7" stroke="#ae675d" stroke-width=".65"/>
+      <path d="M5.3 16.5Q7.4 18 9.6 17.5Q15 20 20.4 17.5Q22.6 18 24.7 16.5Q25.4 23.8 19.5 25.4Q15 28 10.5 25.4Q4.6 23.8 5.3 16.5Z" fill="#fff9ec" stroke="#e9dcd1" stroke-width=".7"/>
+      <ellipse cx="10.8" cy="15.4" rx="1" ry="1.45" fill="#38232c"/><ellipse cx="19.2" cy="15.4" rx="1" ry="1.45" fill="#38232c"/>
+      <circle cx="8.6" cy="18" r="1.4" fill="#f2a197" opacity=".85"/><circle cx="21.4" cy="18" r="1.4" fill="#f2a197" opacity=".85"/>
+      <ellipse cx="15" cy="17.5" rx="2" ry="1.5" fill="#f6b1a0"/>
+      <path d="M13 21Q15 22.7 17 21" stroke="#a85451" stroke-width=".85" fill="none"/>
+      <path d="M5 11Q4 4 11 2Q20-1 26 7L24 11Q21 6 20 11Z" fill="#e52b3d" stroke="#b0192a" stroke-width=".7"/>
+      <path d="M5 10Q15 7.7 24 10.4" stroke="#fffcf3" stroke-width="4.8"/>
+      <circle cx="26" cy="8" r="3.1" fill="#fffaf0" stroke="#e7ded2" stroke-width=".6"/>
+    </g>
+    </g>
+  </g>
+  </g>
+</svg>
