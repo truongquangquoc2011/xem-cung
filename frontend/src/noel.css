@@ -1,0 +1,232 @@
+/* =========================================================
+   XEM CÙNG — MINIMALIST WINTER CINEMA (NOEL 2026)
+   Refined, subtle champagne-gold & soft snow accents.
+   Scoped under html.noel-theme so toggling off restores 100% original UI.
+   ========================================================= */
+
+/* ---------- Refined Warm Fairy Lights Garland ---------- */
+.noel-lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  z-index: 65;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.noel-lights-wire {
+  position: absolute;
+  top: -11px;
+  left: -2%;
+  right: -2%;
+  height: 17px;
+  border-bottom: 1px solid rgba(242, 184, 75, 0.24);
+  border-radius: 50%;
+}
+
+.noel-lights-row {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0 22px;
+  height: 100%;
+}
+
+.noel-bulb {
+  position: relative;
+  width: 5.5px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50% 50% 60% 60%;
+  opacity: 0.85;
+  animation: noel-twinkle 3.6s ease-in-out infinite;
+}
+
+.noel-bulb:nth-child(even) {
+  margin-top: 7px;
+}
+
+.noel-bulb::before {
+  content: '';
+  position: absolute;
+  top: -2.5px;
+  left: 1px;
+  width: 3.5px;
+  height: 2.5px;
+  border-radius: 1px;
+  background: rgba(255, 240, 210, 0.4);
+}
+
+.noel-bulb-gold {
+  background: #ffd875;
+  box-shadow: 0 0 7px 1.5px rgba(242, 184, 75, 0.65), 0 0 14px 2px rgba(242, 184, 75, 0.22);
+}
+
+.noel-bulb-cream {
+  background: #fff6e0;
+  box-shadow: 0 0 7px 1.5px rgba(255, 244, 214, 0.65), 0 0 14px 2px rgba(255, 244, 214, 0.2);
+}
+
+.noel-bulb-red {
+  background: #ff4d5a;
+  box-shadow: 0 0 7px 1.5px rgba(229, 35, 47, 0.62), 0 0 14px 2px rgba(229, 35, 47, 0.2);
+}
+
+.noel-bulb-pine {
+  background: #36c982;
+  box-shadow: 0 0 6px 1.5px rgba(54, 201, 130, 0.5), 0 0 12px 2px rgba(54, 201, 130, 0.16);
+}
+
+@keyframes noel-twinkle {
+  0%, 100% {
+    opacity: 0.42;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@media (max-width: 640px) {
+  .noel-lights-row {
+    padding: 0 10px;
+  }
+  .noel-bulb:nth-child(n + 15) {
+    display: none;
+  }
+}
+
+/* ---------- Soft Snowfall Canvas ---------- */
+.noel-snow-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+}
+
+/* ---------- Minimal Circular Snowflake Toggle (bottom-left) ---------- */
+.noel-toggle-fab {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 66;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 14, 18, 0.66);
+  backdrop-filter: blur(10px);
+  color: rgba(245, 245, 241, 0.55);
+  font: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.68;
+  transition: opacity 0.2s, border-color 0.2s, color 0.2s, transform 0.15s;
+}
+
+.noel-toggle-fab:hover {
+  opacity: 1;
+  transform: scale(1.06);
+  border-color: rgba(242, 184, 75, 0.5);
+  color: #ffe7b0;
+}
+
+.noel-toggle-fab.active {
+  border-color: rgba(242, 184, 75, 0.38);
+  color: #f6d58a;
+}
+
+.noel-toggle-icon {
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* ---------- Minimalist Logo Santa Hat ---------- */
+.logo-mark-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.noel-santa-hat {
+  display: none;
+}
+
+html.noel-theme .noel-santa-hat {
+  display: block;
+  position: absolute;
+  top: -10px;
+  left: -6px;
+  width: 21px;
+  height: 17px;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  transform: rotate(-13deg);
+}
+
+/* ---------- Subtle Warm Winter Glow ---------- */
+html.noel-theme body {
+  background:
+    radial-gradient(760px 320px at 50% 0%, rgba(242, 184, 75, 0.055), transparent 70%),
+    var(--bg);
+}
+
+/* Subtle Festive Pill in Hero */
+.noel-hero-pill {
+  display: none;
+}
+
+html.noel-theme .noel-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #f6d58a;
+  background: rgba(242, 184, 75, 0.1);
+  border: 1px solid rgba(242, 184, 75, 0.34);
+}
+
+/* ---------- Refined Champagne-Highlight Buttons & Cards ---------- */
+html.noel-theme .btn-primary,
+html.noel-theme .btn-play-hero {
+  border: 1px solid rgba(242, 184, 75, 0.36);
+  box-shadow: 0 6px 20px rgba(229, 35, 47, 0.28);
+}
+
+html.noel-theme .btn-primary:hover,
+html.noel-theme .btn-play-hero:hover {
+  border-color: rgba(242, 184, 75, 0.65);
+  box-shadow: 0 8px 24px rgba(229, 35, 47, 0.38), 0 0 14px rgba(242, 184, 75, 0.16);
+}
+
+html.noel-theme .btn-info-hero:hover,
+html.noel-theme .filter-pill:hover,
+html.noel-theme .account-btn:hover {
+  border-color: rgba(242, 184, 75, 0.42);
+}
+
+html.noel-theme .poster-card:hover {
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(242, 184, 75, 0.28);
+}
+
+html.noel-theme .modal,
+html.noel-theme .ticket {
+  border-top: 1px solid rgba(242, 184, 75, 0.32);
+}
+
+html.noel-theme .noel-featured-row .row-title {
+  color: #f6dca0;
+}

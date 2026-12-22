@@ -11,6 +11,7 @@ import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
 import { SiteNav } from '../components/SiteNav';
+import { NOEL_THEME_ENABLED } from '../components/NoelTheme';
 import { WebVisitCount } from '../components/WebVisitCount';
 import { CloseIcon, FlameIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
@@ -108,6 +109,24 @@ export function HomePage() {
   const [hotPeriod, setHotPeriod] = useState<HotPeriod>('today');
   const [hotItems, setHotItems] = useState<MovieSummary[]>([]);
   const [hotLoading, setHotLoading] = useState(true);
+  const [noelMovies, setNoelMovies] = useState<MovieSummary[]>([]);
+
+  useEffect(() => {
+    if (!NOEL_THEME_ENABLED) return;
+    let alive = true;
+    Promise.all([
+      api.searchMovies('giáng sinh', 1).catch(() => ({ items: [] as MovieSummary[] })),
+      api.searchMovies('noel', 1).catch(() => ({ items: [] as MovieSummary[] })),
+    ]).then(([a, b]) => {
+      if (!alive) return;
+      const seen = new Set<string>();
+      const merged = takeUniqueMovies([...a.items, ...b.items], seen, 12);
+      setNoelMovies(merged);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   // Chọn tập cho phim nhiều tập trước khi tạo phòng
   const [pickedDetail, setPickedDetail] = useState<MovieDetail | null>(null);
 
@@ -390,6 +409,11 @@ export function HomePage() {
               )}
               {activeSlide?.tagLabel ?? 'Phòng chiếu online'}
             </span>
+            {NOEL_THEME_ENABLED && (
+              <span className="noel-hero-pill">
+                <span aria-hidden="true">✦</span> Mùa Giáng Sinh
+              </span>
+            )}
           </div>
 
           <h1 className="hero-movie-title">
@@ -515,6 +539,12 @@ export function HomePage() {
             })}
           </div>
         </section>
+
+        {NOEL_THEME_ENABLED && noelMovies.length > 0 && (
+          <div className="noel-featured-row">
+            <PosterRow title="Đêm Noel Xem Gì?" items={noelMovies} busyId={busy} onPick={openPosterDetail} />
+          </div>
+        )}
 
         {(!categoryFeedsLoaded || newMovieItems.length > 0) && (
           <PosterRow title="Phim lẻ mới" items={newMovieItems} busyId={busy} onPick={openPosterDetail} />

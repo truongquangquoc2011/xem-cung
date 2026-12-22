@@ -3,6 +3,7 @@ import { AccountDialog } from './components/AccountControls';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes, useSearchParams } from 'react-router-dom';
 import { DesktopUpdateBanner } from './components/DesktopUpdateBanner';
+import { NoelTheme } from './components/NoelTheme';
 import { HomePage } from './pages/HomePage';
 import { MovieDetailPage } from './pages/MovieDetailPage';
 import { movieDetailPath } from './components/MovieSocialActions';
@@ -11,6 +12,7 @@ import { RoomPage } from './pages/RoomPage';
 import { WatchPage } from './pages/WatchPage';
 import { webVisitTotal } from './webVisits';
 import './styles.css';
+import './noel.css';
 
 function HomeEntry() {
   const [params] = useSearchParams();
@@ -23,6 +25,7 @@ void webVisitTotal();
 // Không dùng StrictMode: nó mount 2 lần khi dev, làm WebSocket vào/ra phòng 2 lần.
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter>
+    <NoelTheme />
     <DesktopUpdateBanner />
     <AccountDialog />
     <MovieFinderChat />
