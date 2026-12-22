@@ -26,11 +26,11 @@ describe('movie share preview', () => {
     const res = response();
     await handler(request(), res);
     expect(res.code).toBe(200);
-    expect(res.body).toContain('property="og:image" content="https://xem-cung.vercel.app/api/share-image?phim=shin-cau-be-but-chi&amp;v=2"');
+    expect(res.body).toContain('property="og:image" content="https://xem-cung.vercel.app/api/share-image?phim=shin-cau-be-but-chi&amp;v=3"');
     expect(res.body).toContain('Shin &amp; bạn &quot;bè&quot; (2025)');
     expect(res.body).toContain('Gia đình đi chơi &amp; gặp chuyện.');
     expect(res.body).toContain('href="/?phim=shin-cau-be-but-chi"');
-    expect(res.body).toContain('property="og:url" content="https://xem-cung.vercel.app/phim/shin-cau-be-but-chi?v=2"');
+    expect(res.body).toContain('property="og:url" content="https://xem-cung.vercel.app/phim/shin-cau-be-but-chi?v=3"');
     expect(String(fetch.mock.calls[0][0])).toBe('https://backend.example.test/api/movies/shin-cau-be-but-chi');
     expect(fetch.mock.calls[0][1].headers).toEqual({ Accept: 'application/json' });
   });
@@ -51,7 +51,7 @@ describe('movie share preview', () => {
   it('keeps the actual movie link usable when backend is unavailable', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('offline'); }));
     const res = response(); await handler(request(), res);
-    expect(res.body).toContain('https://xem-cung.vercel.app/api/share-image?phim=shin-cau-be-but-chi&amp;v=2');
+    expect(res.body).toContain('https://xem-cung.vercel.app/api/share-image?phim=shin-cau-be-but-chi&amp;v=3');
     expect(res.body).toContain('/?phim=shin-cau-be-but-chi');
     expect(res.headers['Cache-Control']).toBe('no-store');
   });

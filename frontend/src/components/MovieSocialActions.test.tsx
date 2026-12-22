@@ -11,12 +11,12 @@ describe('sharing a movie', () => {
 
   it('shares a previewable URL on the public website', () => {
     expect(movieShareUrl('shin-cau-be-but-chi', 'https://xem-cung.vercel.app'))
-      .toBe('https://xem-cung.vercel.app/phim/shin-cau-be-but-chi?v=2');
+      .toBe('https://xem-cung.vercel.app/phim/shin-cau-be-but-chi?v=3');
   });
 
   it('shares a public browser address from the desktop app', () => {
     expect(movieShareUrl('demo', 'http://tauri.localhost', true)).toBe(
-      'https://xem-cung.vercel.app/phim/demo?v=2',
+      'https://xem-cung.vercel.app/phim/demo?v=3',
     );
   });
 });

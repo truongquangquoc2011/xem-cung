@@ -1,5 +1,6 @@
 import sharp from 'sharp';
 import { loadMovie, validMovieId } from '../lib/shareMetadata.js';
+import { shareBrandOverlay } from '../lib/shareBrand.js';
 
 const WIDTH = 1200, HEIGHT = 630;
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -60,7 +61,9 @@ export default async function handler(req, res) {
       if (!input) continue;
       output = await sharp(input, { limitInputPixels: 40_000_000 })
         .rotate().resize(WIDTH, HEIGHT, { fit: 'cover', position: 'centre' })
-        .flatten({ background: '#101014' }).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+        .flatten({ background: '#101014' })
+        .composite([{ input: shareBrandOverlay, left: 24, top: 22 }])
+        .jpeg({ quality: 86, mozjpeg: true }).toBuffer();
       break;
     } catch {}
   }

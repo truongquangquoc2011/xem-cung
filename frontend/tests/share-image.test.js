@@ -24,6 +24,11 @@ describe('same-domain link preview JPEG',()=>{
     expect(res.headers['Content-Type']).toBe('image/jpeg');
     expect(metadata).toMatchObject({format:'jpeg',width:1200,height:630});
     expect(String(mocked.mock.calls[1][0])).toBe(backdrop);
+    // The top-left watermark must include the site's white lettering.
+    const corner = await sharp(res.output).extract({left:24,top:22,width:247,height:64}).removeAlpha().raw().toBuffer();
+    let white = 0;
+    for (let i=0;i<corner.length;i+=3) if (corner[i]>225 && corner[i+1]>225 && corner[i+2]>225) white++;
+    expect(white).toBeGreaterThan(100);
   });
   it('rejects arbitrary image origins and tries trusted poster',async()=>{
     const png=await sharp({create:{width:100,height:150,channels:3,background:'#00ff00'}}).png().toBuffer();
