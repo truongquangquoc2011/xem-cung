@@ -1,0 +1,22 @@
+/* Seasonal overlay only: preserve the original download layout and controls. */
+html.noel-download .ambient-top { background: radial-gradient(65% 55% at 50% -10%, #28623c55, transparent 72%), radial-gradient(35% 40% at 75% 12%, #ab402536, transparent 70%); }
+html.noel-download .bar { border-bottom-color: #d8b77433; }
+html.noel-download .bar::before {
+  content: ''; position: absolute; pointer-events: none; inset: 0 0 auto; height: 15px;
+  background: radial-gradient(circle at 10px 5px,#ffedb6 0 2px,#e6b85e77 3px,transparent 7px),radial-gradient(circle at 40px 7px,#e64a50 0 2px,#db343777 3px,transparent 7px),radial-gradient(circle at 70px 5px,#edfff0 0 2px,#64ad7b77 3px,transparent 7px),radial-gradient(circle at 100px 7px,#e4b361 0 2px,#e6b85e77 3px,transparent 7px);
+  background-size: 120px 15px; filter: drop-shadow(0 0 4px #f4d29599);
+}
+html.noel-download .brand { position: relative; }
+html.noel-download .brand::before { content:''; position:absolute; top:-7px; left:-4px; width:21px; height:17px; transform:rotate(-13deg); background:url('/noel-santa-hat.svg') center/contain no-repeat; pointer-events:none; }
+html.noel-download body::before, html.noel-download body::after {content:''; position:absolute; top:65px; width:clamp(160px,24vw,320px); aspect-ratio:360/126; background:url('/noel-pine-swag.svg') center/contain no-repeat; pointer-events:none; z-index:2; }
+html.noel-download body::before {left:0; transform:scaleX(-1);}
+html.noel-download body::after {right:0;}
+html.noel-download .cta-row .btn { position:relative; overflow:visible; }
+html.noel-download .cta-row .btn::before {content:''; position:absolute; left:-1px;right:-1px;top:-8px;height:19px;background:url('/noel-button-snow.svg') 0 0/100% 100% no-repeat;pointer-events:none;filter:drop-shadow(0 1px 1px #35506044);}
+html.noel-download .pill-status {border-color:#d7aa5b66;background:#153c2780;}
+html.noel-download footer {border-top-color:#dfb87138;}
+@media(max-width:640px){html.noel-download body::before{display:none;}html.noel-download body::after{top:58px;width:132px;opacity:.8;}}
+html.noel-download .cta-row .btn-primary { background: linear-gradient(135deg,#e5232f,#b61a2b); color:#fff; border-color:#e9c17c80; }
+html.noel-download .cta-row .btn:nth-child(1)::before { background-image: url('/noel-button-snow-c.svg'); }
+html.noel-download .cta-row .btn:nth-child(2)::before { background-image: url('/noel-button-snow-b.svg'); }
+html.noel-download .cta-row .btn:nth-child(3)::before { background-image: url('/noel-button-snow-d.svg'); }

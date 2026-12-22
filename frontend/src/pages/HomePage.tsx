@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { preloadImages, usePageReveal, withDeadline } from '../pageLoading';
@@ -11,7 +11,8 @@ import { EpisodePicker } from '../components/EpisodePicker';
 import { formatEpisodeLabel } from '../episodes';
 import { Logo } from '../components/Logo';
 import { SiteNav } from '../components/SiteNav';
-import { NOEL_THEME_ENABLED } from '../components/NoelTheme';
+import { useNoelEnabled, useNoelSeason } from '../noelSeason';
+import { NOEL_FEATURED, verifiedNoelMovie } from '../noelMovies';
 import { WebVisitCount } from '../components/WebVisitCount';
 import { CloseIcon, FlameIcon, PlayIcon, SparklesIcon, StarIcon } from '../components/UiIcons';
 import { MovieMetadata } from '../components/MovieMetadata';
@@ -109,24 +110,35 @@ export function HomePage() {
   const [hotPeriod, setHotPeriod] = useState<HotPeriod>('today');
   const [hotItems, setHotItems] = useState<MovieSummary[]>([]);
   const [hotLoading, setHotLoading] = useState(true);
+  const noelSeason = useNoelSeason();
+  const noelEnabled = useNoelEnabled();
+  const [noelFeatured, setNoelFeatured] = useState<MovieSummary[]>([]);
   const [noelMovies, setNoelMovies] = useState<MovieSummary[]>([]);
+  const [noelLoaded, setNoelLoaded] = useState(!noelSeason);
 
   useEffect(() => {
-    if (!NOEL_THEME_ENABLED) return;
+    if (!noelSeason) return;
     let alive = true;
+    const featured = Promise.all(NOEL_FEATURED.map(async ([id, year]) => {
+      const detail = await withDeadline(api.movieDetail(id), 7000).catch(() => null);
+      const movie = verifiedNoelMovie(detail, id, year);
+      return { movie, detail };
+    }));
     Promise.all([
-      api.searchMovies('giáng sinh', 1).catch(() => ({ items: [] as MovieSummary[] })),
-      api.searchMovies('noel', 1).catch(() => ({ items: [] as MovieSummary[] })),
-    ]).then(([a, b]) => {
+      featured,
+      withDeadline(api.searchMovies('giáng sinh', 1), 7000).catch(() => ({ items: [] as MovieSummary[] })),
+      withDeadline(api.searchMovies('noel', 1), 7000).catch(() => ({ items: [] as MovieSummary[] })),
+    ]).then(([results, a, b]) => {
       if (!alive) return;
-      const seen = new Set<string>();
-      const merged = takeUniqueMovies([...a.items, ...b.items], seen, 12);
-      setNoelMovies(merged);
+      const picks = results.flatMap(result => result.movie ? [result.movie] : []);
+      const details = Object.fromEntries(results.flatMap(result => result.movie && result.detail ? [[result.movie.id, result.detail]] : []));
+      setHeroDetails(prev => ({ ...prev, ...details }));
+      setNoelFeatured(picks);
+      setNoelMovies(takeUniqueMovies([...picks, ...a.items, ...b.items], new Set(), 12));
+      setNoelLoaded(true);
     });
-    return () => {
-      alive = false;
-    };
-  }, []);
+    return () => { alive = false; };
+  }, [noelSeason]);
   // Chọn tập cho phim nhiều tập trước khi tạo phòng
   const [pickedDetail, setPickedDetail] = useState<MovieDetail | null>(null);
 
@@ -136,11 +148,18 @@ export function HomePage() {
     country: string;
     tagLabel: string;
   }
-  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>([]);
-  const [heroIndex, setHeroIndex] = useState(0);
+  const [regularHeroSlides, setRegularHeroSlides] = useState<HeroSlide[]>([]);
+  const [regularHeroIndex, setRegularHeroIndex] = useState(0);
+  const [noelHeroIndex, setNoelHeroIndex] = useState(0);
+  const seasonalSlides = useMemo<HeroSlide[]>(() => noelFeatured.map(movie => ({ movie, country: '', tagLabel: 'Phim nổi bật' })), [noelFeatured]);
+  const useSeasonHero = noelEnabled && seasonalSlides.length > 0;
+  const heroSlides = useSeasonHero ? seasonalSlides : regularHeroSlides;
+  const heroIndex = useSeasonHero ? noelHeroIndex : regularHeroIndex;
+  const setHeroIndex = useSeasonHero ? setNoelHeroIndex : setRegularHeroIndex;
   const [heroPaused, setHeroPaused] = useState(false);
   const [heroDetails, setHeroDetails] = useState<Record<string, MovieDetail | null>>({});
   const heroRevision = useRef(0);
+  useEffect(() => { heroRevision.current++; }, [useSeasonHero]);
 
   useEffect(() => {
     if (!createRoomOpen) return;
@@ -187,9 +206,18 @@ export function HomePage() {
           : [];
       });
       if (combined.length > 0) {
-        setHeroIndex(Math.floor(Math.random() * combined.length));
+        const index = Math.floor(Math.random() * combined.length);
+        setRegularHeroIndex(index);
+        // Keep the regular banner warm for the midnight transition.
+        if (noelSeason) {
+          const first = combined[index].movie;
+          void Promise.all([
+            withDeadline(api.movieDetail(first.id), 12000).catch(() => null),
+            preloadImages(combined.map(slide => slide.movie.backdrop || slide.movie.poster)),
+          ]).then(([detail]) => { if (!cancelled) setHeroDetails(prev => ({ ...prev, [first.id]: detail })); });
+        }
       }
-      setHeroSlides(combined);
+      setRegularHeroSlides(combined);
       setHeroFeedLoaded(true);
     });
     return () => {
@@ -275,11 +303,11 @@ export function HomePage() {
   const initialImages = [
     heroBg, ...heroSlides.map(slide => slide.movie.backdrop || slide.movie.poster),
     ...continueItems.map(movie => movie.poster), ...watchLater.map(movie => movie.poster),
-    ...[newMovieItems, newSeriesItems, topMovieItems, topSeriesItems, dubbedItems, voicedItems, visibleHotItems, visibleMoreItems]
+    ...[noelEnabled ? noelMovies : [], newMovieItems, newSeriesItems, topMovieItems, topSeriesItems, dubbedItems, voicedItems, visibleHotItems, visibleMoreItems]
       .flatMap(row => row.slice(0, 6).map(movie => movie.poster)),
   ];
   const pageReady = usePageReveal('home',
-    categoryFeedsLoaded && heroFeedLoaded && !hotLoading && accountReady && activeHeroSettled,
+    categoryFeedsLoaded && heroFeedLoaded && !hotLoading && accountReady && activeHeroSettled && noelLoaded,
     initialImages);
 
   async function chooseHero(index: number) {
@@ -398,6 +426,7 @@ export function HomePage() {
           aria-hidden="true"
         />
         <div className="hero-shade" aria-hidden="true" />
+        {noelEnabled && <div className="noel-hero-decor" aria-hidden="true" />}
 
         <div className="hero-content hero-cinema-content">
           <div className="hero-badges">
@@ -409,7 +438,7 @@ export function HomePage() {
               )}
               {activeSlide?.tagLabel ?? 'Phòng chiếu online'}
             </span>
-            {NOEL_THEME_ENABLED && (
+            {noelEnabled && (
               <span className="noel-hero-pill">
                 <span aria-hidden="true">✦</span> Mùa Giáng Sinh
               </span>
@@ -540,9 +569,9 @@ export function HomePage() {
           </div>
         </section>
 
-        {NOEL_THEME_ENABLED && noelMovies.length > 0 && (
+        {noelEnabled && noelMovies.length > 0 && (
           <div className="noel-featured-row">
-            <PosterRow title="Đêm Noel Xem Gì?" items={noelMovies} busyId={busy} onPick={openPosterDetail} />
+            <PosterRow title="Đêm Noel xem gì?" items={noelMovies} busyId={busy} onPick={openPosterDetail} />
           </div>
         )}
 

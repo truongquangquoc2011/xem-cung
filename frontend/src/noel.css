@@ -227,6 +227,263 @@ html.noel-theme .ticket {
   border-top: 1px solid rgba(242, 184, 75, 0.32);
 }
 
-html.noel-theme .noel-featured-row .row-title {
-  color: #f6dca0;
+
+/* Evergreen corners frame the cinematic image, never the movie controls. */
+.noel-hero-decor { display: none; }
+html.noel-theme .noel-hero-decor {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
 }
+.noel-hero-decor::before,
+.noel-hero-decor::after {
+  content: '';
+  position: absolute;
+  top: 66px;
+  width: clamp(190px, 27vw, 360px);
+  aspect-ratio: 360 / 126;
+  background: url('/noel-pine-swag.svg') center / contain no-repeat;
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .45));
+}
+.noel-hero-decor::before { left: -20px; transform: scaleX(-1); }
+.noel-hero-decor::after { right: -20px; }
+html.noel-theme .hero-cinema .hero-shade {
+  box-shadow: inset 0 58px 100px -52px rgba(204, 156, 78, .28);
+}
+.noel-lights { height: 27px; }
+.noel-bulb { width: 7px; height: 10px; }
+.noel-bulb::before { left: 1.5px; width: 4px; }
+html.noel-theme .noel-hero-pill {
+  color: #ffebc4;
+  background: linear-gradient(110deg, rgba(18, 71, 47, .85), rgba(21, 48, 37, .78));
+  border-color: rgba(231, 193, 117, .58);
+  box-shadow: 0 0 18px rgba(219, 179, 100, .12);
+}
+html:not(.noel-theme) .noel-featured-row { display: none; }
+/* Same layout, heading, spacing and hover styles as the standard PosterRow. */
+html.noel-theme .noel-featured-row { display: contents; }
+html.noel-theme .noel-featured-row > .row { min-width: 0; }
+.noel-toggle-fab { bottom: max(14px, env(safe-area-inset-bottom)); }
+@media (max-width: 640px) {
+  .noel-hero-decor::before { display: none; }
+  .noel-hero-decor::after { top: 58px; width: 147px; right: -14px; }
+  .noel-bulb { width: 6px; height: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .noel-bulb { animation: none; opacity: .9; }
+  .noel-snow-canvas { display: none; }
+  .noel-toggle-fab { transition: none; }
+}
+
+/* Keep both upper festive corners clear of the left-to-right text scrim.
+   The dark contrast fades back in below the ornaments, where the title sits. */
+@media (min-width: 641px) {
+  html.noel-theme .hero-cinema .hero-shade {
+    bottom: -24px;
+    background:
+      linear-gradient(0deg, var(--bg) 0, var(--bg) 32px, rgba(10, 10, 11, .45) 20%, transparent 48%),
+      linear-gradient(180deg, rgba(10, 10, 11, .55) 0%, transparent 22%);
+  }
+  html.noel-theme .hero-cinema .hero-shade::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(10, 10, 11, .94) 0%, rgba(10, 10, 11, .72) 34%, rgba(10, 10, 11, .14) 68%, rgba(10, 10, 11, .25) 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 105px, #000 222px);
+    mask-image: linear-gradient(to bottom, transparent 0, transparent 105px, #000 222px);
+  }
+}
+
+/* A light snowfall and a little snow resting on the two hero actions. */
+html.noel-theme :is(.hero-actions .btn-play-hero, .hero-actions .btn-info-hero, .film-actions .film-watch, .film-actions .film-watch-together) {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+}
+html.noel-theme :is(.hero-actions .btn-play-hero, .hero-actions .btn-info-hero, .film-actions .film-watch, .film-actions .film-watch-together)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  left: -1px;
+  right: -1px;
+  top: -8px;
+  height: 19px;
+  background: url('/noel-button-snow.svg') 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(44, 75, 93, .22));
+}
+html.noel-theme :is(.hero-actions .btn-play-hero, .hero-actions .btn-info-hero, .film-actions .film-watch, .film-actions .film-watch-together)::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  left: 4px;
+  right: 4px;
+  top: -24px;
+  height: 21px;
+  background:
+    radial-gradient(circle at 7% 30%, #fff 0 1.3px, transparent 2px),
+    radial-gradient(circle at 30% 8%, #e8faff 0 1px, transparent 1.8px),
+    radial-gradient(circle at 68% 44%, #fff 0 1.6px, transparent 2.4px),
+    radial-gradient(circle at 93% 15%, #fff 0 1px, transparent 1.8px);
+  animation: noel-button-flurry 2.7s ease-in infinite;
+}
+html.noel-theme :is(.hero-actions .btn-info-hero, .film-actions .film-watch-together)::after { animation-delay: -1.3s; }
+@keyframes noel-button-flurry {
+  0% { transform: translateY(-5px); opacity: 0; }
+  22% { opacity: .9; }
+  80% { opacity: .85; }
+  100% { transform: translateY(18px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.noel-theme :is(.hero-actions .btn-play-hero, .hero-actions .btn-info-hero, .film-actions .film-watch, .film-actions .film-watch-together)::after { animation: none; opacity: 0; }
+}
+
+/* Use the brand red as a seasonal primary button: white snowfall stays visible. */
+html.noel-theme .hero-actions .btn-play-hero {
+  background: linear-gradient(135deg, #e5232f, #b61a2b);
+  color: #fff;
+  box-shadow: 0 6px 22px rgba(229,35,47,.33);
+}
+html.noel-theme .hero-actions .btn-play-hero:hover:not(:disabled) {
+  background: linear-gradient(135deg, #ef3e49, #ca2639);
+}
+/* Detail page: matching ornaments, no alteration to movie art or content geometry. */
+html.noel-theme .film-hero::before,
+html.noel-theme .film-hero::after {
+  content: '';
+  position: absolute;
+  top: 66px;
+  width: clamp(190px, 27vw, 360px);
+  aspect-ratio: 360 / 126;
+  background: url('/noel-pine-swag.svg') center / contain no-repeat;
+  filter: drop-shadow(0 4px 7px rgba(0,0,0,.4));
+  pointer-events: none;
+  z-index: 1;
+}
+html.noel-theme .film-hero::before { left: -20px; transform: scaleX(-1); }
+html.noel-theme .film-hero::after { right: -20px; }
+html.noel-theme .film-episode-panel {
+  border-color: rgba(211,178,113,.24);
+  background: radial-gradient(ellipse at 100% 0%, rgba(31,86,53,.15), transparent 52%), #131316;
+}
+html.noel-theme .film-section-heading h2 svg { color: #e9bd72; }
+/* Browse/search, filter panels, accounts and room dialogs. */
+html.noel-theme .movie-browse-heading {
+  background: radial-gradient(ellipse at 100% 0%, rgba(48,103,70,.18), transparent 50%), url('/noel-pine-swag.svg') right 76px top / min(200px, 22%) auto no-repeat;
+}
+html.noel-theme :is(.account-dialog, .nav-search-panel, .movie-finder-panel, .movie-filter-drawer, .topnav-menu-panel, .create-room-modal) {
+  border-color: rgba(215,180,112,.35);
+}
+html.noel-theme .account-dialog {
+  background: url('/noel-pine-swag.svg') right 42px top / 130px auto no-repeat,
+    radial-gradient(ellipse at 100% 0%, rgba(45,93,61,.21), transparent 55%), var(--surface);
+}
+html.noel-theme .account-dialog-head .account-kicker { color: #e9c47f; }
+html.noel-theme .account-dialog .account-close { z-index: 2; }
+html.noel-theme .nav-search-panel { background-image: radial-gradient(ellipse at 100% 0%, rgba(44,91,59,.25), transparent 75%); }
+html.noel-theme .movie-finder-header {
+  background: linear-gradient(105deg, rgba(27,77,47,.65), rgba(47,26,30,.35));
+  border-bottom-color: rgba(230,191,113,.32);
+}
+html.noel-theme .movie-finder-launch { position: relative; border-color: #e7c47d; }
+html.noel-theme .movie-finder-launch::before {
+  content: '';
+  position: absolute;
+  width: 26px;
+  height: 22px;
+  top: -8px;
+  left: 1px;
+  transform: rotate(-13deg);
+  background: url('/noel-santa-hat.svg') center / contain no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #0008);
+}
+html.noel-theme .movie-finder-emblem { background: rgba(210,170,93,.15); color: #f1ce8e; }
+html.noel-theme .movie-finder-message.is-user { background: #53252a; border-color: #bd774f66; }
+html.noel-theme .footer { border-top-color: rgba(223,184,113,.22); }
+/* Room/watch pages: seasonal logo and subdued header only. No snow over the player. */
+html.noel-player-theme .noel-santa-hat {
+  display: block;
+  position: absolute;
+  top: -10px;
+  left: -6px;
+  width: 21px;
+  height: 17px;
+  pointer-events: none;
+  transform: rotate(-13deg);
+  filter: drop-shadow(0 2px 3px #0008);
+}
+html.noel-player-theme :is(.room-header, .watch-top) {
+  border-bottom: 1px solid #dfb87138;
+  background-image: linear-gradient(90deg, rgba(27,73,49,.12), transparent 40%, rgba(126,42,46,.10));
+}
+@media (max-width: 640px) {
+  html.noel-theme .film-hero::before { display: none; }
+  html.noel-theme .film-hero::after { top: 58px; width: 147px; right: -14px; }
+  html.noel-theme .movie-browse-heading { background: radial-gradient(ellipse at 100% 0%, rgba(48,103,70,.17), transparent 67%); }
+  html.noel-theme .account-dialog { background-size: 100px auto, auto; }
+}
+
+/* Different natural drifts for different actions. Keep tiny icon controls plain. */
+html.noel-theme :where(.btn-primary, .btn-outline):not(:where(.icon, .movie-finder-form .btn, .film-actions .btn)) {
+  --noel-cap: url('/noel-button-snow-b.svg');
+  position: relative;
+  overflow: visible;
+}
+html.noel-theme :where(.btn-primary, .btn-outline):not(:where(.icon, .movie-finder-form .btn, .film-actions .btn))::before {
+  content: '';
+  position: absolute;
+  inset: -5px -1px auto;
+  height: 13px;
+  pointer-events: none;
+  z-index: 1;
+  background: var(--noel-cap) 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgba(52,86,104,.24));
+}
+html.noel-theme :where(.btn-primary, .btn-outline):nth-child(3n+2) { --noel-cap: url('/noel-button-snow-d.svg'); }
+html.noel-theme :where(.btn-primary, .btn-outline):nth-child(3n) { --noel-cap: url('/noel-button-snow-c.svg'); }
+html.noel-theme .hero-actions .btn-play-hero { --noel-cap: url('/noel-button-snow-c.svg'); }
+html.noel-theme .hero-actions .btn-info-hero { --noel-cap: url('/noel-button-snow-b.svg'); }
+html.noel-theme .film-actions .film-watch { --noel-cap: url('/noel-button-snow.svg'); }
+html.noel-theme .film-actions .film-watch-together { --noel-cap: url('/noel-button-snow-d.svg'); }
+html.noel-theme :is(.hero-actions .btn-play-hero, .hero-actions .btn-info-hero, .film-actions .film-watch, .film-actions .film-watch-together)::before {
+  inset: -8px -1px auto;
+  height: 19px;
+  background-image: var(--noel-cap, url('/noel-button-snow.svg'));
+}
+html.noel-theme .film-actions :is(.movie-favorite-button, .watch-later-button, .movie-share-button, .movie-trailer-button) { position: relative; overflow: visible; }
+html.noel-theme .film-actions :is(.movie-favorite-button, .watch-later-button, .movie-share-button, .movie-trailer-button)::before {
+  content: '';
+  position: absolute;
+  inset: -6px -1px auto;
+  height: 13px;
+  pointer-events: none;
+  background: var(--noel-cap, url('/noel-button-snow-b.svg')) 0 0 / 100% 100% no-repeat;
+}
+html.noel-theme .film-actions .movie-favorite-button { --noel-cap: url('/noel-button-snow-b.svg'); }
+html.noel-theme .film-actions .watch-later-button { --noel-cap: url('/noel-button-snow-c.svg'); }
+html.noel-theme .film-actions .movie-share-button { --noel-cap: url('/noel-button-snow-d.svg'); }
+html.noel-theme .topnav a.btn-primary { --noel-cap: url('/noel-button-snow-d.svg'); }
+html.noel-theme .account-form .btn-primary { --noel-cap: url('/noel-button-snow-c.svg'); }
+html.noel-theme .movie-browse-search .btn-primary { --noel-cap: url('/noel-button-snow-b.svg'); }
+/* Small individual snow patches on text filters: varied position, not a full cap. */
+html.noel-theme :is(.filter-pill, .discover-filter-button) { position: relative; overflow: visible; }
+html.noel-theme :is(.filter-pill, .discover-filter-button)::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 12%;
+  width: 38%;
+  height: 10px;
+  pointer-events: none;
+  z-index: 1;
+  background: url('/noel-button-snow.svg') 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px #35506055);
+}
+html.noel-theme .filter-pill:nth-child(3n+2)::before { left: 46%; width: 35%; background-image: url('/noel-button-snow-c.svg'); }
+html.noel-theme .filter-pill:nth-child(3n)::before { left: 25%; width: 48%; background-image: url('/noel-button-snow-d.svg'); }
+html.noel-theme .filter-pill:nth-child(4n)::before { left: 8%; width: 37%; transform: scaleX(-1); }
+html.noel-theme .film-actions .movie-share-button::before { transform: scaleX(-1); }

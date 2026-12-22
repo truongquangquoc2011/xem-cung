@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
-/** Bật/tắt toàn bộ giao diện mùa Giáng Sinh bằng 1 dòng duy nhất */
-export const NOEL_THEME_ENABLED = true;
-
-const STORAGE_KEY = 'xemcung.noel.enabled';
+import { setNoelEnabled, useNoelEnabled, useNoelSeason } from '../noelSeason';
 
 interface Flake {
   x: number;
@@ -22,15 +19,8 @@ const BULB_COUNT = 24;
 export function NoelTheme() {
   const location = useLocation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [enabled, setEnabled] = useState<boolean>(() => {
-    if (!NOEL_THEME_ENABLED) return false;
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      return saved === null ? true : saved === '1';
-    } catch {
-      return true;
-    }
-  });
+  const season = useNoelSeason();
+  const enabled = useNoelEnabled();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const isPlayerRoute =
@@ -39,15 +29,13 @@ export function NoelTheme() {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
-    if (enabled && NOEL_THEME_ENABLED) {
-      root.classList.add('noel-theme');
-    } else {
-      root.classList.remove('noel-theme');
-    }
+    root.classList.toggle('noel-theme', enabled && !isPlayerRoute);
+    // Player pages get a quiet header accent only; never overlay the video.
+    root.classList.toggle('noel-player-theme', enabled && isPlayerRoute);
     return () => {
-      root.classList.remove('noel-theme');
+      root.classList.remove('noel-theme', 'noel-player-theme');
     };
-  }, [enabled]);
+  }, [enabled, isPlayerRoute]);
 
   useEffect(() => {
     const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -56,7 +44,7 @@ export function NoelTheme() {
   }, []);
 
   useEffect(() => {
-    if (!enabled || !NOEL_THEME_ENABLED || isFullscreen) return;
+    if (!enabled || isFullscreen || isPlayerRoute) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -85,14 +73,14 @@ export function NoelTheme() {
     window.addEventListener('resize', resize);
 
     // Subtle, sparse snowflakes so text & posters stay crystal-clear
-    const count = isPlayerRoute ? 12 : width < 768 ? 16 : 26;
+    const count = width < 768 ? 24 : 42;
     const flakes: Flake[] = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
-      r: 0.9 + Math.random() * 1.3,
+      r: 1 + Math.random() * 1.5,
       vy: 0.25 + Math.random() * 0.55,
       vx: (Math.random() - 0.5) * 0.22,
-      alpha: 0.16 + Math.random() * 0.3,
+      alpha: 0.20 + Math.random() * 0.40,
       phase: Math.random() * Math.PI * 2,
     }));
 
@@ -131,19 +119,9 @@ export function NoelTheme() {
     };
   }, [enabled, isFullscreen, isPlayerRoute]);
 
-  if (!NOEL_THEME_ENABLED) return null;
+  if (!season || isPlayerRoute) return null;
 
-  const toggleNoel = () => {
-    setEnabled((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-      } catch {
-        // ignore storage errors
-      }
-      return next;
-    });
-  };
+  const toggleNoel = () => setNoelEnabled(!enabled);
 
   return (
     <>
