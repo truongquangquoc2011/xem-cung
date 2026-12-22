@@ -12,7 +12,10 @@ export function movieDetailPath(id: string) {
 
 export function movieShareUrl(id: string, origin: string, desktop = false) {
   const webOrigin = desktop ? 'https://xem-cung.vercel.app' : origin;
-  return new URL(movieDetailPath(id), webOrigin).href;
+  const url = new URL(movieDetailPath(id), webOrigin);
+  // New URL version avoids old previews cached by messaging apps.
+  if (url.hostname === 'xem-cung.vercel.app') url.searchParams.set('v', '2');
+  return url.href;
 }
 
 function Heart({ filled }: { filled: boolean }) {
