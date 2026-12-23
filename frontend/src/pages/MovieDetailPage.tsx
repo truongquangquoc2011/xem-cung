@@ -6,6 +6,7 @@ import { PageLoading } from '../components/PageLoading';
 import { useAccount } from '../account';
 import { WatchLaterButton } from '../components/AccountControls';
 import { EpisodePicker } from '../components/EpisodePicker';
+import { ExpandableDescription } from '../components/ExpandableDescription';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { FavoriteMovieButton, ShareMovieButton } from '../components/MovieSocialActions';
 import { MovieTrailerButton } from '../components/MovieTrailerButton';
@@ -36,7 +37,6 @@ export function MovieDetailLayout({ movie, preview, onWatch, onRoom, onMetadata 
 }) {
   const backdrop = movie.backdrop || preview?.backdrop || movie.poster || preview?.poster;
   const poster = movie.poster || preview?.poster;
-  const [expandedDescription, setExpandedDescription] = useState(false);
   const groups = groupEpisodes(movie.episodes);
   const countLabel = groups.length > 1 ? groups.length + ' bản' : movie.episodes.length + ' tập';
   const progress = getProgress(movie.id);
@@ -76,8 +76,7 @@ export function MovieDetailLayout({ movie, preview, onWatch, onRoom, onMetadata 
     <div className="film-shell film-bottom">
       <aside className="film-description">
         <h2>Giới thiệu</h2>
-        <p className={expandedDescription ? '' : 'film-desc-clamped'}>{movie.description || 'Nội dung đang được cập nhật.'}</p>
-        {(movie.description?.length ?? 0) > 220 && <button className="film-desc-more" type="button" aria-expanded={expandedDescription} onClick={() => setExpandedDescription(value => !value)}>{expandedDescription ? 'Thu gọn' : 'Xem thêm'}</button>}
+        <ExpandableDescription text={movie.description || 'Nội dung đang được cập nhật.'} lines={8} buttonClassName="film-desc-more" />
       </aside>
       <div className="film-main-column">
         <section className="film-episode-panel">

@@ -4,13 +4,12 @@
   min-height: 100dvh;
 }
 .watch-cinema .watch-top {
-  display: block; padding: 0; background: rgba(12,12,15,.90); backdrop-filter: blur(18px);
+  display:block; padding:0; background:transparent; border:0; box-shadow:none; backdrop-filter:blur(16px) brightness(.78); -webkit-backdrop-filter:blur(16px) brightness(.78);
 }
 .watch-top-inner {
   max-width: 1536px; margin-inline: auto; min-height: 64px;
   padding: 10px clamp(16px,3vw,40px); display:flex;align-items:center;gap: 17px;
 }
-.watch-nav-divider { width:1px;height:24px;background:#ffffff19;flex:none; }
 .watch-top-spacer { flex:1;min-width:0; }
 .watch-cinema .watch-back {
   display:inline-flex;align-items:center;justify-content:center;gap:7px;width:auto;height:36px;
@@ -91,7 +90,6 @@
 @media (max-width:640px) {
   .watch-top-inner { min-height:56px;gap:8px;padding:8px 12px; }
   .watch-cinema .watch-top .logo { font-size:16px; }
-  .watch-nav-divider { display:none; }
   .watch-cinema .watch-back { width:34px;height:34px;padding:0; }
   .watch-cinema .watch-back span,.watch-cinema .watch-solo-badge { display:none; }
   .watch-cinema .watch-invite { padding:8px 10px;font-size:12px;min-height:34px;gap:5px; }
@@ -138,10 +136,9 @@ html.noel-player-theme .watch.watch-cinema {
     radial-gradient(circle at 80px 64px, #e9f6ff48 0 1.1px, transparent 1.8px) 12px 20px / 212px 257px,
     #0b0b0d;
 }
-html.noel-player-theme .watch-cinema .watch-top {
-  border-bottom-color:#e6bb7550;
-  background:linear-gradient(90deg,#13281d 0%,#111311 35%,#171013 68%,#32161d 100%);
-  box-shadow:0 8px 25px #0005;
+/* Keep the same clear, borderless navigation in every seasonal design. */
+html:is(.noel-player-theme,.newyear-player-theme,.tet-player-theme) .watch-cinema .watch-top {
+  background:transparent; border:0; box-shadow:none;
 }
 html.noel-player-theme .watch-cinema .watch-top-inner { padding-top:15px;padding-bottom:10px; }
 html.noel-player-theme .watch-noel-lights { height:17px; }

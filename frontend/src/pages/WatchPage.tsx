@@ -5,6 +5,7 @@ import { api } from '../api';
 import { withDeadline } from '../pageLoading';
 import { PageLoading } from '../components/PageLoading';
 import { EpisodePicker } from '../components/EpisodePicker';
+import { ExpandableDescription } from '../components/ExpandableDescription';
 import { FavoriteMovieButton, ShareMovieButton, movieDetailPath } from '../components/MovieSocialActions';
 import { WatchLaterButton } from '../components/AccountControls';
 import { Logo } from '../components/Logo';
@@ -42,7 +43,6 @@ export function WatchPage() {
   const [roomPinInput, setRoomPinInput] = useState('');
   const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
   const [activeSkip, setActiveSkip] = useState<SkipSegment | null>(null);
-  const [descriptionOpen, setDescriptionOpen] = useState(false);
 
   const handleRef = useRef<PlayerHandle | null>(null);
   /** Vị trí sẽ tua tới khi trình phát sẵn sàng (xem tiếp). */
@@ -54,7 +54,6 @@ export function WatchPage() {
 
   useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-    setDescriptionOpen(false);
   }, [movieId]);
 
   useEffect(() => {
@@ -287,7 +286,6 @@ export function WatchPage() {
   const hasSeveralEpisodes = groups.some(group => group.episodes.length > 1);
   const meta = [detail.year, detail.duration, currentVersion, multi && ep && episodeLabel !== 'Full' ? episodeLabel : null]
     .filter(Boolean);
-  const longDescription = (detail.description?.length ?? 0) > 220;
 
   return (
     <div className="watch watch-cinema">
@@ -296,7 +294,6 @@ export function WatchPage() {
           <Link to={movieDetailPath(movieId)} className="watch-back" aria-label="Quay lại" title="Quay lại">
             <ArrowLeftIcon /><span>Quay lại</span>
           </Link>
-          <span className="watch-nav-divider" aria-hidden="true" />
           <Logo />
           <span className="watch-top-spacer" />
           <span className="watch-solo-badge"><span className="watch-status-dot" /> Xem một mình</span>
@@ -406,12 +403,7 @@ export function WatchPage() {
             </div>
             {detail.originalTitle && detail.originalTitle !== detail.title && <p className="watch-original-title">{detail.originalTitle}</p>}
             {detail.description ? (
-              <>
-                <p className={`watch-desc ${descriptionOpen ? 'is-expanded' : ''}`}>{detail.description}</p>
-                {longDescription && <button type="button" className="watch-desc-toggle" aria-expanded={descriptionOpen} onClick={() => setDescriptionOpen(value => !value)}>
-                  {descriptionOpen ? 'Thu gọn' : 'Xem thêm'}
-                </button>}
-              </>
+              <ExpandableDescription text={detail.description} lines={4} paragraphClassName="watch-desc" buttonClassName="watch-desc-toggle" />
             ) : <p className="muted small">Nội dung đang được cập nhật.</p>}
             <details className="watch-metadata-expand">
               <summary>Thông tin phim <span aria-hidden="true">⌄</span></summary>
