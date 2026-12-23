@@ -441,3 +441,172 @@ html.noel-theme .filter-pill:nth-child(3n+2)::before { left: 46%; width: 35%; ba
 html.noel-theme .filter-pill:nth-child(3n)::before { left: 25%; width: 48%; background-image: url('/noel-button-snow-d.svg'); }
 html.noel-theme .filter-pill:nth-child(4n)::before { left: 8%; width: 37%; transform: scaleX(-1); }
 html.noel-theme .film-actions .movie-share-button::before { transform: scaleX(-1); }
+
+/* Site-wide finishing pass. Player routes share the festive chrome, but
+   never the viewport snow canvas. All styles expire with the root class. */
+html:is(.noel-theme,.noel-player-theme) {
+  --winter-gold: #e9c783;
+  --winter-edge: #d5b47742;
+  --winter-panel: radial-gradient(ellipse at 100% 0%, #214d3440, transparent 70%), linear-gradient(140deg,#1b1c1c,#141416);
+  --winter-lights: radial-gradient(circle at 12px 3px,#ffe6a8 0 1.7px,#e6b85d55 2.4px,transparent 6px),
+    radial-gradient(circle at 36px 3px,#f17b7d 0 1.6px,#ed515344 2.5px,transparent 6px),
+    radial-gradient(circle at 60px 3px,#a0e8bb 0 1.6px,#75b98a44 2.5px,transparent 6px);
+}
+html:is(.noel-theme,.noel-player-theme) :is(.account-dialog,.modal-card,.modal:not(.movie-trailer-modal),.movie-filter-drawer,.quick-filter-menu,.topnav-menu-panel,.ticket,.showtime-card) {
+  border-color:var(--winter-edge);
+  background-image:var(--winter-panel);
+}
+html:is(.noel-theme,.noel-player-theme) :is(.modal-head,.movie-filter-header,.create-room-modal-header,.account-profile-head,.account-dialog-head,.nav-mobile-header) {
+  border-bottom-color:var(--winter-edge);
+}
+html:is(.noel-theme,.noel-player-theme) :is(.account-dialog-head,.create-room-modal-header,.movie-filter-header) :is(.kicker,.account-kicker) {
+  color:var(--winter-gold);
+}
+/* An inset garland on popup headers also works for native <dialog> top layers. */
+html:is(.noel-theme,.noel-player-theme) :is(.account-dialog,.modal-card,.modal:not(.movie-trailer-modal),.movie-filter-drawer,.ticket,.showtime-card) {
+  box-shadow:inset 0 2px 0 #e5c17d50,0 24px 75px #0009;
+}
+html:is(.noel-theme,.noel-player-theme) :is(.account-dialog-head,.create-room-modal-header,.movie-filter-header,.modal-head,.account-profile-head) {
+  background-image:var(--winter-lights);
+  background-size:72px 8px;
+  background-repeat:repeat-x;
+  background-position:left top;
+}
+html:is(.noel-theme,.noel-player-theme) :is(.account-action,.open-room-row,.movie-filter-option,.quick-filter-option,.ep-version,.room-poll-options li):hover {
+  border-color:var(--winter-edge);
+  background-color:#2a392c;
+}
+html:is(.noel-theme,.noel-player-theme) :is(.movie-filter-option.active,.quick-filter-option.active,.ep-version.active,.tab.active) {
+  border-color:#dbb86c85;
+  box-shadow:inset 0 -1px 0 #e9c78355;
+}
+html:is(.noel-theme,.noel-player-theme) :is(.movie-browse-eyebrow,.movie-filter-header .kicker,.showtime-kicker,.source-head .kicker,.related-head .kicker,.panel-head h2,.voice-title) {
+  color:var(--winter-gold);
+}
+html:is(.noel-theme,.noel-player-theme) :is(.movie-browse-empty,.open-rooms-empty,.account-favorites,.showtime-card,.desktop-update) {
+  border-color:var(--winter-edge);
+}
+html:is(.noel-theme,.noel-player-theme) .xc-page-loading {
+  background:radial-gradient(ellipse at 50% 15%,#214d3435,transparent 65%),var(--bg);
+}
+html:is(.noel-theme,.noel-player-theme) .xc-page-loading .spinner { border-top-color:var(--winter-gold); }
+html.noel-theme :is(.quick-filter-trigger,.account-action,.nav-room-trigger,.movie-browse-filter-button,.movie-finder-example,.ep-btn,.pager .btn:not(.icon)) {
+  border-color:var(--winter-edge);
+}
+html.noel-theme :is(.film-description,.film-related-panel,.movie-browse-controls,.movie-browse-empty) {
+  border-color:var(--winter-edge);
+}
+/* Room entry, error/closed room, shared player, chat and source selection. */
+html.noel-player-theme :is(.room,.center-page) {
+  background:radial-gradient(ellipse at 0% 0%,#194b303f,transparent 65%),
+    radial-gradient(ellipse at 100% 0%,#631b2a35,transparent 66%),var(--bg);
+}
+html.noel-player-theme .watch-noel-lights { height:15px; }
+html.noel-player-theme .watch-noel-lights .noel-bulb { width:5px;height:7px;margin-top:2px; }
+html.noel-player-theme .room-header {
+  background:linear-gradient(90deg,#192c22b0,#111415d9 48%,#331921b0);
+  border-color:var(--winter-edge);
+  padding-top:15px;
+}
+html.noel-player-theme .room-header .noel-santa-climber,
+html.noel-player-theme .ticket .noel-santa-climber {
+  display:block;position:absolute;left:-.4em;top:.55em;width:1.5em;height:2em;
+  max-width:none;pointer-events:none;z-index:2;filter:drop-shadow(0 1px 2px #0009);
+}
+html.noel-player-theme .ticket .noel-santa-climber { top:.9em;width:1.8em;height:2.5em; }
+html.noel-player-theme :is(.room-pill,.voice-header-pill,.room-member-trigger,.ticket-stub,.source-picker,.side-col,.voice-panel,.chat,.now-playing,.related-franchise-sec) {
+  border-color:var(--winter-edge);
+}
+html.noel-player-theme :is(.voice-panel,.source-picker,.ticket-stub) {
+  background-image:var(--winter-panel);
+}
+html.noel-player-theme :is(.source-head,.panel-head,.voice-header) { border-bottom-color:var(--winter-edge); }
+html.noel-player-theme .chat .panel-head {
+  background:linear-gradient(110deg,#23432d80,transparent 70%);
+}
+html.noel-player-theme .chat-list {
+  background:radial-gradient(circle at 14px 20px,#dfefd62b 0 .8px,transparent 1.5px) 0 0/109px 143px;
+}
+html.noel-player-theme .chat-bubble:not(.emoji) { background:#26392e; }
+html.noel-player-theme .chat-msg.mine .chat-bubble:not(.emoji) { background:#8c2937; }
+html.noel-player-theme .chat-system { color:#dfc797; }
+html.noel-player-theme .stage:not(.pseudo-fullscreen):not(:fullscreen) .stage-empty {
+  background-image:radial-gradient(ellipse at 50% 0%,#254d343f,transparent 75%);
+}
+html.noel-player-theme .stage:not(.pseudo-fullscreen):not(:fullscreen) .stage-empty-content .kicker { color:var(--winter-gold); }
+html.noel-player-theme .room .stage:not(.pseudo-fullscreen):not(:fullscreen) {
+  outline:1px solid #d3ad6d40;outline-offset:0;
+}
+/* Snow on text actions only; tiny icon, destructive, toggle and playback
+   controls stay clean. Caps vary per group; clicks always pass through. */
+html.noel-player-theme :is(.ticket,.modal,.modal-card,.account-dialog,.source-picker,.room-poll-dialog,.voice-panel,.chat-form,.now-playing)
+  :is(.btn-primary,.btn-secondary,.voice-btn.join,.room-poll-trigger):not(.icon) {
+  position:relative;overflow:visible;--room-snow:url('/noel-button-snow-b.svg');
+}
+html.noel-player-theme :is(.ticket,.modal,.modal-card,.account-dialog,.source-picker,.room-poll-dialog,.voice-panel,.chat-form,.now-playing)
+  :is(.btn-primary,.btn-secondary,.voice-btn.join,.room-poll-trigger):not(.icon)::before {
+  content:'';position:absolute;inset:-4px 0 auto;height:10px;
+  background:var(--room-snow) center/100% 100% no-repeat;pointer-events:none;z-index:1;
+}
+html.noel-player-theme :is(.ticket,.source-picker,.voice-panel) .btn-primary,
+html.noel-player-theme .voice-panel .voice-btn.join { --room-snow:url('/noel-button-snow-c.svg'); }
+html.noel-player-theme :is(.source-picker,.room-poll-dialog,.chat-form) .btn-secondary,
+html.noel-player-theme .chat-form .btn-primary,
+html.noel-player-theme .now-playing .room-poll-trigger { --room-snow:url('/noel-button-snow-d.svg'); }
+html.noel-player-theme .chat-form .btn-primary::before { height:7px;top:-3px; }
+/* Menus inside the player get a quiet gold edge, no animated snow or
+   decorations over the picture, and no change to quality state semantics. */
+html.noel-player-theme .cp-quality-menu { border-color:var(--winter-edge); }
+html.noel-player-theme .cp-quality-heading { color:#f7dfb0; }
+html.noel-player-theme :is(.stage:fullscreen,.stage.pseudo-fullscreen) .cp-quality-menu { border-color:rgba(255,255,255,.15); }
+@media (max-width:640px) {
+  html.noel-player-theme .room-header { padding-top:12px; }
+  html.noel-player-theme .room-header .noel-santa-climber { width:1.25em;height:1.7em;top:.35em;left:-.3em; }
+  html:is(.noel-theme,.noel-player-theme) :is(.account-dialog-head,.create-room-modal-header,.movie-filter-header,.modal-head,.account-profile-head) {
+    background-size:60px 7px;
+  }
+}
+/* More small variations for controls on secondary screens. */
+html.noel-theme .movie-browse-heading {
+  background:radial-gradient(ellipse at 100% 0%,#3067462e,transparent 60%);
+}
+html.noel-theme .film-episode-panel .ep-btn {
+  position:relative;overflow:visible;--episode-snow:url('/noel-button-snow-d.svg');
+}
+html.noel-theme .film-episode-panel .ep-btn:nth-child(3n+2) { --episode-snow:url('/noel-button-snow-b.svg'); }
+html.noel-theme .film-episode-panel .ep-btn:nth-child(3n) { --episode-snow:url('/noel-button-snow-c.svg'); }
+html.noel-theme .film-episode-panel .ep-btn::before {
+  content:'';position:absolute;inset:-3px 2px auto;height:7px;
+  background:var(--episode-snow) center/100% 100% no-repeat;pointer-events:none;
+}
+html.noel-theme .film-episode-panel .episode-list { row-gap:12px; }
+html.noel-theme .footer {
+  background-image:radial-gradient(ellipse at 50% 0%,#244f3025,transparent 80%);
+}
+html.noel-theme .showtime-actions .btn-ghost,
+html.noel-theme .showtime-catalog > .btn-ghost {
+  border-color:var(--winter-edge);
+}
+html.noel-theme .movie-trailer-modal { border-color:var(--winter-edge); }
+/* Trailer is a playing video too. Avoid painting ambient flakes on it. */
+html.noel-theme:has(.movie-trailer-modal) .noel-snow-canvas { visibility:hidden; }
+@media (min-width:641px) {
+  html.noel-theme .nav-room-trigger { position:relative;overflow:visible; }
+  html.noel-theme .nav-room-trigger::before {
+    content:'';position:absolute;top:-4px;left:13%;width:42%;height:8px;
+    background:url('/noel-button-snow-d.svg') center/100% 100% no-repeat;pointer-events:none;
+  }
+}
+/* Tablet detail artwork stays visible at the top, while long cast lists
+   and all film metadata remain legible regardless of the poster colours. */
+@media (min-width:721px) and (max-width:960px) {
+  html.noel-theme .film-hero-shade {
+    background:linear-gradient(0deg,#0a0a0b 0%,#0a0a0be8 28%,#0a0a0bbd 60%,#0a0a0b70 77%,#0a0a0b12 100%);
+  }
+}
+html.noel-theme .film-intro .movie-metadata-chip {
+  background:#111117a6;
+  border-color:#d4b47638;
+}
+html.noel-theme .film-intro .film-original,
+html.noel-theme .film-intro .movie-metadata { text-shadow:0 1px 4px #000b; }

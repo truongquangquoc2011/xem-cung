@@ -119,7 +119,7 @@ export function NoelTheme() {
     };
   }, [enabled, isFullscreen, isPlayerRoute]);
 
-  if (!season || (isPlayerRoute && !isWatchRoute)) return null;
+  if (!season) return null;
 
   const toggleNoel = () => setNoelEnabled(!enabled);
 
@@ -127,7 +127,7 @@ export function NoelTheme() {
     <>
       {enabled && !isFullscreen && (
         <>
-          <div className={`noel-lights ${isWatchRoute ? 'watch-noel-lights' : ''}`} aria-hidden="true">
+          <div className={`noel-lights ${isPlayerRoute ? 'watch-noel-lights' : ''}`} aria-hidden="true">
             <div className="noel-lights-wire" />
             <div className="noel-lights-row">
               {Array.from({ length: BULB_COUNT }, (_, i) => {

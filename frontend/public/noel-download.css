@@ -20,3 +20,17 @@ html.noel-download .cta-row .btn-primary { background: linear-gradient(135deg,#e
 html.noel-download .cta-row .btn:nth-child(1)::before { background-image: url('/noel-button-snow-c.svg'); }
 html.noel-download .cta-row .btn:nth-child(2)::before { background-image: url('/noel-button-snow-b.svg'); }
 html.noel-download .cta-row .btn:nth-child(3)::before { background-image: url('/noel-button-snow-d.svg'); }
+
+/* Consistent winter treatment all the way down the landing page.
+   No intrusive pine branches; the lights and Santa are the identity. */
+html.noel-download body::before,html.noel-download body::after { display:none; }
+html.noel-download :is(.feature,.stat-card,.note-card,.dl-box,.faq details,.tm,.sim-shell) {
+  border-color:#d5b47740;
+  background-image:radial-gradient(ellipse at 100% 0%,#214d342b,transparent 66%);
+}
+html.noel-download :is(.sec-title,.stat-val) { text-shadow:0 0 22px #e4b96c22; }
+html.noel-download :is(.sim-tab.active,.faq details[open]) { border-color:#e5c17d75; }
+html.noel-download .dl-box {
+  box-shadow:inset 0 2px 0 #e6c27a55,0 18px 60px #0007;
+}
+html.noel-download .bar .btn { border-color:#e5c17d55; }
