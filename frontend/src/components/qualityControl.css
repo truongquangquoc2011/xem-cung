@@ -1,0 +1,62 @@
+.cp-quality { position: relative; flex: 0 0 auto; }
+.cp-btn.cp-quality-trigger {
+  min-width: 42px; width: auto; height: 28px; padding: 0 7px; gap: 3px;
+  background: rgb(255 255 255 / .13); border: 1px solid rgb(255 255 255 / .22);
+  color: #fff; font-size: 11px; font-weight: 750; border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.cp-btn.cp-quality-trigger:hover,.cp-btn.cp-quality-trigger.is-open { background: rgb(255 255 255 / .24); }
+.cp-quality-trigger.is-open svg { transform: rotate(180deg); }
+.cp-quality-menu {
+  position: absolute; bottom: calc(100% + 9px); right: 0; z-index: 30;
+  width: 205px; max-width: 72vw; max-height: min(320px, 48vw); overflow-y: auto;
+  padding: 5px; color: #fff; background: rgb(24 24 28 / .97);
+  border: 1px solid rgb(255 255 255 / .15); border-radius: 12px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / .45); backdrop-filter: blur(14px);
+  scrollbar-width: thin; cursor: default;
+}
+.cp-quality-heading { display: grid; gap: 3px; padding: 8px 9px 9px; font-size: 12px; }
+.cp-quality-heading small,.cp-quality-info small { color: #b0b0b8; font-size: 11px; font-weight: 400; line-height: 1.4; }
+.cp-quality-option {
+  width: 100%; display: flex; justify-content: space-between; align-items: center;
+  text-align: left; color: #ececf1; border: none; background: none; padding: 9px;
+  border-radius: 7px; font: inherit; font-size: 13px; cursor: pointer;
+}
+.cp-quality-option:hover,.cp-quality-option:focus-visible { background: rgb(255 255 255 / .1); }
+.cp-quality-option[aria-pressed=true] { background: rgb(229 35 47 / .17); color: #fff; font-weight: 700; }
+.cp-quality-option[aria-pressed=true] > span:last-child { color: #ff6570; }
+.cp-quality-option small { margin-left: 4px; color: #b0b0b8; font-weight: 500; font-size: 10px; }
+.cp-quality-info { display: grid; gap: 5px; padding: 10px 9px; font-size: 13px; }
+@media (max-width: 640px) {
+  .cp-btn.cp-quality-trigger { height: 26px; min-width: 37px; padding: 0 4px; font-size: 10px; }
+  .cp-quality-menu { width: 174px; max-height: min(190px, 33vw); bottom: calc(100% + 4px); border-radius: 9px; }
+  .cp-quality-heading { padding: 6px; }
+  .cp-quality-option { padding: 7px; font-size: 12px; }
+}
+
+/* Keep quality choices scrollable; the enhancement controls stay in view. */
+.cp-quality-menu {
+  width: 216px; max-height: min(320px, 48vw); display: flex; flex-direction: column; overflow: hidden;
+}
+.cp-quality-heading { flex: 0 0 auto; gap: 5px; padding: 9px; }
+.cp-quality-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; white-space: nowrap; }
+.cp-quality-current { color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; background: rgb(255 255 255 / .11); padding: 4px 7px; border-radius: 5px; }
+.cp-quality-choices { flex: 0 1 auto; overflow-y: auto; min-height: 25px; scrollbar-width: thin; padding: 0 2px 4px; }
+.cp-sharpness { flex: 0 0 auto; display: grid; gap: 7px; padding: 9px; border-top: 1px solid rgb(255 255 255 / .13); }
+.cp-sharpness strong { font-size: 12px; color: #f0f0f2; }
+.cp-sharpness-segmented {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; padding: 3px;
+  border-radius: 8px; background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .07);
+}
+.cp-sharpness-segmented button { min-width: 0; border: 0; border-radius: 5px; background: transparent;
+  color: #bfc0c8; font: inherit; font-size: 12px; padding: 6px 3px; cursor: pointer; font-weight: 600;
+}
+.cp-sharpness-segmented button:hover { color: white; background: rgb(255 255 255 / .07); }
+.cp-sharpness-segmented button[aria-pressed=true] { color: #fff; background: rgb(229 35 47 / .28); box-shadow: inset 0 0 0 1px rgb(229 35 47 / .28); }
+@media (max-width: 640px) {
+  .cp-quality-menu { width: 197px; max-height: min(210px, max(120px, calc(56vw - 50px))); }
+  .cp-sharpness { padding: 5px; gap: 4px; }
+  .cp-sharpness-segmented button { padding: 5px 2px; font-size: 11px; }
+  .cp-quality-heading { gap: 1px; }
+  .cp-quality-info { padding: 6px; gap: 2px; }
+}

@@ -331,21 +331,7 @@ html.noel-theme .hero-actions .btn-play-hero {
 html.noel-theme .hero-actions .btn-play-hero:hover:not(:disabled) {
   background: linear-gradient(135deg, #ef3e49, #ca2639);
 }
-/* Detail page: matching ornaments, no alteration to movie art or content geometry. */
-html.noel-theme .film-hero::before,
-html.noel-theme .film-hero::after {
-  content: '';
-  position: absolute;
-  top: 66px;
-  width: clamp(190px, 27vw, 360px);
-  aspect-ratio: 360 / 126;
-  background: url('/noel-pine-swag.svg') center / contain no-repeat;
-  filter: drop-shadow(0 4px 7px rgba(0,0,0,.4));
-  pointer-events: none;
-  z-index: 1;
-}
-html.noel-theme .film-hero::before { left: -20px; transform: scaleX(-1); }
-html.noel-theme .film-hero::after { right: -20px; }
+/* Detail page: keep seasonal panel accents without pine branches over movie art. */
 html.noel-theme .film-episode-panel {
   border-color: rgba(211,178,113,.24);
   background: radial-gradient(ellipse at 100% 0%, rgba(31,86,53,.15), transparent 52%), #131316;
@@ -391,8 +377,6 @@ html.noel-player-theme :is(.room-header, .watch-top) {
   background-image: linear-gradient(90deg, rgba(27,73,49,.12), transparent 40%, rgba(126,42,46,.10));
 }
 @media (max-width: 640px) {
-  html.noel-theme .film-hero::before { display: none; }
-  html.noel-theme .film-hero::after { top: 58px; width: 147px; right: -14px; }
   html.noel-theme .movie-browse-heading { background: radial-gradient(ellipse at 100% 0%, rgba(48,103,70,.17), transparent 67%); }
   html.noel-theme .account-dialog { background-size: 100px auto, auto; }
 }

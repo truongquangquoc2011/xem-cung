@@ -23,14 +23,14 @@ export function NoelTheme() {
   const enabled = useNoelEnabled();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const isPlayerRoute =
-    location.pathname.startsWith('/room/') || location.pathname.startsWith('/xem/');
+  const isWatchRoute = location.pathname.startsWith('/xem/');
+  const isPlayerRoute = location.pathname.startsWith('/room/') || isWatchRoute;
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     root.classList.toggle('noel-theme', enabled && !isPlayerRoute);
-    // Player pages get a quiet header accent only; never overlay the video.
+    // Player routes use separate styles; never place full-screen snow over the video.
     root.classList.toggle('noel-player-theme', enabled && isPlayerRoute);
     return () => {
       root.classList.remove('noel-theme', 'noel-player-theme');
@@ -119,7 +119,7 @@ export function NoelTheme() {
     };
   }, [enabled, isFullscreen, isPlayerRoute]);
 
-  if (!season || isPlayerRoute) return null;
+  if (!season || (isPlayerRoute && !isWatchRoute)) return null;
 
   const toggleNoel = () => setNoelEnabled(!enabled);
 
@@ -127,7 +127,7 @@ export function NoelTheme() {
     <>
       {enabled && !isFullscreen && (
         <>
-          <div className="noel-lights" aria-hidden="true">
+          <div className={`noel-lights ${isWatchRoute ? 'watch-noel-lights' : ''}`} aria-hidden="true">
             <div className="noel-lights-wire" />
             <div className="noel-lights-row">
               {Array.from({ length: BULB_COUNT }, (_, i) => {
@@ -142,11 +142,11 @@ export function NoelTheme() {
               })}
             </div>
           </div>
-          <canvas ref={canvasRef} className="noel-snow-canvas" aria-hidden="true" />
+          {!isPlayerRoute && <canvas ref={canvasRef} className="noel-snow-canvas" aria-hidden="true" />}
         </>
       )}
 
-      {!isFullscreen && (
+      {!isFullscreen && !isPlayerRoute && (
         <button
           type="button"
           className={`noel-toggle-fab ${enabled ? 'active' : ''}`}

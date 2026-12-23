@@ -1,21 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { accountSnapshot, useAccount } from '../account';
 import { api } from '../api';
 import { withDeadline } from '../pageLoading';
 import { PageLoading } from '../components/PageLoading';
 import { EpisodePicker } from '../components/EpisodePicker';
-import { movieDetailPath } from '../components/MovieSocialActions';
+import { FavoriteMovieButton, ShareMovieButton, movieDetailPath } from '../components/MovieSocialActions';
+import { WatchLaterButton } from '../components/AccountControls';
 import { Logo } from '../components/Logo';
 import { MovieMetadata } from '../components/MovieMetadata';
 import { VideoPlayer } from '../components/VideoPlayer';
-import { ArrowLeftIcon, CloseIcon, PlayIcon, SkipForwardIcon } from '../components/UiIcons';
-import { formatEpisodeLabel, groupEpisodes, nextEpisode } from '../episodes';
+import { ArrowLeftIcon, CloseIcon, FilmIcon, PlayIcon, SkipForwardIcon, UsersIcon } from '../components/UiIcons';
+import { formatEpisodeLabel, groupEpisodes, groupOfUrl, nextEpisode } from '../episodes';
 import { useRoomDisplayName } from '../hooks/useRoomDisplayName';
 import { useStageFullscreen } from '../hooks/useStageFullscreen';
 import { getProgress, isNearEnd, removeProgress, saveProgress } from '../progress';
 import type { MovieDetail, PlayerHandle, SkipSegment } from '../types';
 import { formatTime, toVideoSource } from '../utils';
+import './watchCinema.css';
 
 /**
  * Xem một mình: không tạo phòng, không WebSocket — chỉ có trình phát.
@@ -40,6 +42,7 @@ export function WatchPage() {
   const [roomPinInput, setRoomPinInput] = useState('');
   const [skipSegments, setSkipSegments] = useState<SkipSegment[]>([]);
   const [activeSkip, setActiveSkip] = useState<SkipSegment | null>(null);
+  const [descriptionOpen, setDescriptionOpen] = useState(false);
 
   const handleRef = useRef<PlayerHandle | null>(null);
   /** Vị trí sẽ tua tới khi trình phát sẵn sàng (xem tiếp). */
@@ -48,6 +51,11 @@ export function WatchPage() {
   const lastRef = useRef({ pos: 0, dur: 0 });
   const episodesRef = useRef<HTMLElement>(null);
   const { ref: stageRef, isFullscreen, pseudo, toggle: toggleFullscreen } = useStageFullscreen<HTMLDivElement>(Boolean(accountReady && detail?.id === movieId));
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    setDescriptionOpen(false);
+  }, [movieId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -274,34 +282,37 @@ export function WatchPage() {
 
   if (!accountReady || !detail || detail.id !== movieId) return <PageLoading label="Đang tải phim…"/>;
 
-  const meta = [detail?.year, multi && ep ? episodeLabel : null].filter(Boolean).join(' · ');
+  const groups = groupEpisodes(detail.episodes);
+  const currentVersion = ep ? groupOfUrl(groups, ep.url)?.label : undefined;
+  const hasSeveralEpisodes = groups.some(group => group.episodes.length > 1);
+  const meta = [detail.year, detail.duration, currentVersion, multi && ep && episodeLabel !== 'Full' ? episodeLabel : null]
+    .filter(Boolean);
+  const longDescription = (detail.description?.length ?? 0) > 220;
 
   return (
-    <div className="watch">
+    <div className="watch watch-cinema">
       <header className="watch-top">
-        <Link to={movieDetailPath(movieId)} className="watch-back" aria-label="Về chi tiết phim">
-          <ArrowLeftIcon />
-        </Link>
-        <Logo />
-        <span className="watch-solo-badge">Xem một mình</span>
-        <button
-          className="btn btn-primary watch-invite"
-          onClick={() => setCreateRoomOpen(true)}
-          disabled={!source || inviting}
-        >
-          {inviting ? (
-            'Đang mở…'
-          ) : (
-            <>
-              <span className="lbl-full">Tạo phòng</span>
-              <span className="lbl-short">Tạo phòng</span>
-            </>
-          )}
-        </button>
+        <div className="watch-top-inner">
+          <Link to={movieDetailPath(movieId)} className="watch-back" aria-label="Quay lại" title="Quay lại">
+            <ArrowLeftIcon /><span>Quay lại</span>
+          </Link>
+          <span className="watch-nav-divider" aria-hidden="true" />
+          <Logo />
+          <span className="watch-top-spacer" />
+          <span className="watch-solo-badge"><span className="watch-status-dot" /> Xem một mình</span>
+          <button
+            className="btn btn-primary watch-invite"
+            onClick={() => setCreateRoomOpen(true)}
+            disabled={!source || inviting}
+          >
+            <UsersIcon />
+            {inviting ? 'Đang mở…' : 'Tạo phòng'}
+          </button>
+        </div>
       </header>
 
       <main className="watch-main">
-        <div className={`stage watch-stage ${pseudo ? 'pseudo-fullscreen' : ''}`} ref={stageRef}>
+        <div className={`stage watch-stage ${pseudo ? 'pseudo-fullscreen' : ''} ${needsTap || playerError ? 'has-stage-overlay' : ''}`} ref={stageRef}>
           {source ? (
             <VideoPlayer
               source={source}
@@ -357,40 +368,63 @@ export function WatchPage() {
           )}
         </div>
 
-        {detail && (
-          <section className="watch-info">
-            <span className="kicker">
-              <span className="live-dot" /> Đang xem
-            </span>
-            <h1>{detail.title}</h1>
-            {meta && <p className="watch-meta">{meta}</p>}
-            <MovieMetadata
-              detail={detail}
-              onSelect={(kind, value) => {
-                if (kind === 'country') {
-                  navigate(`/movies?q=${encodeURIComponent(value)}`);
-                } else if (kind === 'genre') {
-                  navigate(`/movies?q=${encodeURIComponent(value)}`);
-                } else {
-                  navigate(`/movies?${kind}=${encodeURIComponent(value)}`);
-                }
-              }}
-            />
-            {detail.description && <p className="watch-desc">{detail.description}</p>}
-          </section>
-        )}
+        <section className="watch-now" aria-label="Phim đang xem">
+          <div className="watch-now-identity">
+            {detail.poster && <img className="watch-now-poster" src={detail.poster} alt="" loading="lazy" />}
+            <div className="watch-now-copy">
+              <span className="watch-now-kicker"><span className="watch-status-dot" /> Đang xem</span>
+              <h1>{detail.title}</h1>
+              <div className="watch-meta">{meta.map((value, index) => <span key={index}>{value}</span>)}</div>
+            </div>
+          </div>
+          <div className="watch-now-actions" aria-label="Thao tác phim">
+            <FavoriteMovieButton movie={detail} />
+            <WatchLaterButton movie={detail} />
+            <ShareMovieButton movie={detail} />
+          </div>
+        </section>
 
-        {detail && multi && (
-          <section className="watch-episodes" ref={episodesRef} aria-label="Danh sách tập">
-            <h2 className="row-title">Danh sách tập</h2>
-            <EpisodePicker
-              key={detail.id}
-              episodes={detail.episodes}
-              playingUrl={ep?.url}
-              onPick={(e) => goToEpisode(detail.episodes.indexOf(e))}
-            />
+        <div className={`watch-content-grid ${multi ? 'has-episodes' : 'single-film'}`}>
+          {multi && (
+            <section className="watch-episodes" ref={episodesRef} aria-label="Danh sách tập">
+              <div className="watch-panel-heading">
+                <h2 className="row-title"><FilmIcon /> {hasSeveralEpisodes ? 'Danh sách tập' : 'Phiên bản phim'}</h2>
+                {currentVersion && <span className="watch-current-version">{currentVersion}</span>}
+              </div>
+              <EpisodePicker
+                key={detail.id}
+                episodes={detail.episodes}
+                playingUrl={ep?.url}
+                scrollActiveIntoView={false}
+                onPick={(e) => goToEpisode(detail.episodes.indexOf(e))}
+              />
+            </section>
+          )}
+          <section className="watch-info">
+            <div className="watch-panel-heading">
+              <h2 className="row-title">Giới thiệu</h2>
+            </div>
+            {detail.originalTitle && detail.originalTitle !== detail.title && <p className="watch-original-title">{detail.originalTitle}</p>}
+            {detail.description ? (
+              <>
+                <p className={`watch-desc ${descriptionOpen ? 'is-expanded' : ''}`}>{detail.description}</p>
+                {longDescription && <button type="button" className="watch-desc-toggle" aria-expanded={descriptionOpen} onClick={() => setDescriptionOpen(value => !value)}>
+                  {descriptionOpen ? 'Thu gọn' : 'Xem thêm'}
+                </button>}
+              </>
+            ) : <p className="muted small">Nội dung đang được cập nhật.</p>}
+            <details className="watch-metadata-expand">
+              <summary>Thông tin phim <span aria-hidden="true">⌄</span></summary>
+              <MovieMetadata
+                detail={detail}
+                onSelect={(kind, value) => {
+                  if (kind === 'country' || kind === 'genre') navigate(`/movies?q=${encodeURIComponent(value)}`);
+                  else navigate(`/movies?${kind}=${encodeURIComponent(value)}`);
+                }}
+              />
+            </details>
           </section>
-        )}
+        </div>
       </main>
 
       {toast && (

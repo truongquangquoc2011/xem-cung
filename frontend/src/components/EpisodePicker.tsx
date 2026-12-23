@@ -8,6 +8,8 @@ interface Props {
   playingUrl?: string;
   disabled?: boolean;
   singleLabel?: string;
+  /** Không cuộn cả trang xem phim về danh sách tập khi player vừa mở. */
+  scrollActiveIntoView?: boolean;
   onPick(ep: Episode): void;
 }
 
@@ -15,7 +17,7 @@ interface Props {
  * Chọn tập thông minh: tách theo bản (Vietsub / Thuyết minh / Lồng tiếng...),
  * sắp đúng thứ tự, lọc nhanh kiểu "5", "10-20", "cuối".
  */
-export function EpisodePicker({ episodes, playingUrl, disabled, singleLabel, onPick }: Props) {
+export function EpisodePicker({ episodes, playingUrl, disabled, singleLabel, scrollActiveIntoView = true, onPick }: Props) {
   const groups = useMemo(() => groupEpisodes(episodes), [episodes]);
   const [activeKey, setActiveKey] = useState(() => groupOfUrl(groups, playingUrl)?.key ?? '');
   const [query, setQuery] = useState('');
@@ -30,8 +32,8 @@ export function EpisodePicker({ episodes, playingUrl, disabled, singleLabel, onP
   }, [groups, playingUrl]);
 
   useEffect(() => {
-    activeEpisodeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }, [shown, playingUrl]);
+    if (scrollActiveIntoView) activeEpisodeRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [shown, playingUrl, scrollActiveIntoView]);
 
   if (episodes.length === 0) {
     return <p className="muted">Phim này không có bản phát được trên web.</p>;

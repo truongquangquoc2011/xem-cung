@@ -1,9 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { resolveApiUrl, resolveHlsUrl } from '../api';
 import type { PlayerHandle } from '../types';
 import { SkipForwardIcon } from './UiIcons';
 import type { PlayerCallbacks } from './VideoPlayer';
+import { QualityControl } from './QualityControl';
+import { VideoSharpnessFilter } from './VideoSharpnessFilter';
+import { parseSharpness, sharpnessFilter, SHARPNESS_KEY, type Sharpness } from './videoSharpness';
+import { qualityOptions, type QualityOption } from './videoQuality';
 
 let cachedLocalProxyBase: string | null = null;
 let localProxyPromise: Promise<string | null> | null = null;
@@ -80,6 +84,21 @@ export function HtmlVideoPlayer({
   ...callbacks
 }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const hlsRef = useRef<Hls | null>(null);
+  const [qualities, setQualities] = useState<QualityOption[]>([]);
+  const [qualitySelection, setQualitySelection] = useState(-1);
+  const [videoHeight, setVideoHeight] = useState(0);
+  const [qualityMode, setQualityMode] = useState<'loading' | 'hls' | 'native' | 'fixed'>('loading');
+  const [qualityOpen, setQualityOpen] = useState(false);
+  const sharpnessId = `xc-sharp-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const [sharpness, setSharpness] = useState<Sharpness>(() => {
+    try { return parseSharpness(localStorage.getItem(SHARPNESS_KEY)); }
+    catch { return 'off'; }
+  });
+  const changeSharpness = (level: Sharpness) => {
+    setSharpness(level);
+    try { localStorage.setItem(SHARPNESS_KEY, level); } catch { /* ignore */ }
+  };
   const hideTimerRef = useRef<number | undefined>(undefined);
   const cb = useRef(callbacks);
   cb.current = callbacks;
@@ -209,6 +228,11 @@ export function HtmlVideoPlayer({
     setDuration(0);
     setBufferedEnd(0);
     setScrubTime(null);
+    setQualities([]);
+    setQualitySelection(-1);
+    setVideoHeight(0);
+    setQualityOpen(false);
+    setQualityMode('loading');
 
     const isHls = /\.m3u8(\?|#|$)|\/master\?/i.test(playUrl);
     if (isHls && Hls.isSupported()) {
@@ -251,6 +275,18 @@ export function HtmlVideoPlayer({
           }
         },
       });
+      hlsRef.current = hls;
+      const updateQualities = () => {
+        if (!hls) return;
+        setQualities(qualityOptions(hls.levels));
+        setQualitySelection(hls.manualLevel);
+        setQualityMode('hls');
+      };
+      hls.on(Hls.Events.MANIFEST_PARSED, updateQualities);
+      hls.on(Hls.Events.LEVELS_UPDATED, updateQualities);
+      hls.on(Hls.Events.LEVEL_SWITCHED, () => {
+        if (hls) setQualitySelection(hls.manualLevel);
+      });
       let networkRetries = 0;
       hls.on(Hls.Events.FRAG_LOADED, () => {
         networkRetries = 0;
@@ -285,6 +321,7 @@ export function HtmlVideoPlayer({
       hls.loadSource(playUrl);
       hls.attachMedia(video);
     } else {
+      setQualityMode(isHls ? 'native' : 'fixed');
       video.src = playUrl;
     }
 
@@ -305,8 +342,10 @@ export function HtmlVideoPlayer({
       getDuration: () => (Number.isFinite(video.duration) ? video.duration : 0),
     };
 
+    const updateVideoHeight = () => setVideoHeight(video.videoHeight || 0);
     let readyFired = false;
     const onLoaded = () => {
+      updateVideoHeight();
       if (Number.isFinite(video.duration) && video.duration > 0) {
         setDuration(video.duration);
       }
@@ -354,6 +393,7 @@ export function HtmlVideoPlayer({
       if (!hls) cb.current.onError('Không phát được video từ link này.');
     };
 
+    video.addEventListener('resize', updateVideoHeight);
     video.addEventListener('loadedmetadata', onLoaded);
     video.addEventListener('canplay', onLoaded);
     if (video.readyState >= 1) {
@@ -369,6 +409,7 @@ export function HtmlVideoPlayer({
     video.addEventListener('error', onError);
 
     return () => {
+      video.removeEventListener('resize', updateVideoHeight);
       video.removeEventListener('loadedmetadata', onLoaded);
       video.removeEventListener('canplay', onLoaded);
       video.removeEventListener('play', onPlay);
@@ -379,6 +420,7 @@ export function HtmlVideoPlayer({
       video.removeEventListener('seeking', onSeeking);
       video.removeEventListener('seeked', onSeeked);
       video.removeEventListener('error', onError);
+      hlsRef.current = null;
       hls?.destroy();
       video.removeAttribute('src');
       video.load();
@@ -435,7 +477,16 @@ export function HtmlVideoPlayer({
   const maxTime = duration > 0 ? duration : Math.max(1, shownTime);
   const progressPct = Math.min(100, Math.max(0, (shownTime / maxTime) * 100));
   const bufferPct = Math.min(100, Math.max(progressPct, (bufferedEnd / maxTime) * 100));
-  const showHud = controlsVisible || !playing || buffering;
+  const chooseQuality = (index: number) => {
+    const hls = hlsRef.current;
+    if (!hls || (index !== -1 && !qualities.some(option => option.index === index))) return;
+    // Chuyển ở segment tiếp theo, giữ fragment đang phát. Không đổi URL hoặc gửi
+    // sự kiện tua/phát cho phòng chỉ vì người xem chỉnh chất lượng riêng.
+    hls.nextLevel = index;
+    setQualitySelection(index);
+    revealControls();
+  };
+  const showHud = qualityOpen || controlsVisible || !playing || buffering;
 
   return (
     <div
@@ -446,9 +497,12 @@ export function HtmlVideoPlayer({
       }}
       onTouchStart={revealControls}
     >
+      <VideoSharpnessFilter id={sharpnessId} />
       <video
         ref={videoRef}
         className="player-frame"
+        data-sharpness={sharpness}
+        style={{ filter: sharpnessFilter(sharpnessId, sharpness) }}
         playsInline
         preload="auto"
         onClick={() => {
@@ -743,9 +797,17 @@ export function HtmlVideoPlayer({
               {SPEEDS[speedIdx]}x
             </button>
 
-            <span className="cp-hd-badge" title="Độ phân giải cao">
-              HD
-            </span>
+            <QualityControl
+              options={qualities}
+              selected={qualitySelection}
+              actualHeight={videoHeight}
+              mode={qualityMode}
+              open={qualityOpen}
+              onOpenChange={setQualityOpen}
+              onSelect={chooseQuality}
+              sharpness={sharpness}
+              onSharpnessChange={changeSharpness}
+            />
 
             {typeof document !== 'undefined' && document.pictureInPictureEnabled && (
               <button
