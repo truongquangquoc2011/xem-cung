@@ -22,7 +22,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -58,13 +58,23 @@ jobs:
           TVBOX_DEPLOY_URL: ${{ secrets.TVBOX_DEPLOY_URL }}
           TVBOX_DEPLOY_SECRET: ${{ secrets.TVBOX_DEPLOY_SECRET }}
         run: |
-          if [ -z "$TVBOX_DEPLOY_URL" ] || [ -z "$TVBOX_DEPLOY_SECRET" ]; then
+          URL=$(printf '%s' "${TVBOX_DEPLOY_URL:-}" | tr -d '[:space:]')
+          SECRET=$(printf '%s' "${TVBOX_DEPLOY_SECRET:-}" | tr -d '[:space:]')
+          if [ -z "$URL" ] || [ -z "$SECRET" ]; then
             echo "::warning::Chưa cấu hình TVBOX_DEPLOY_URL hoặc TVBOX_DEPLOY_SECRET trong GitHub Secrets."
             exit 0
           fi
-          curl -fsS --max-time 25 -X POST "$TVBOX_DEPLOY_URL" \
+          case "$URL" in
+            */_internal/deploy) ;;
+            *) URL="${URL%/}/_internal/deploy" ;;
+          esac
+          HTTP_CODE=$(curl -sS --max-time 25 -o /tmp/deploy_resp.txt -w '%{http_code}' -X POST "$URL" \
             -H "Content-Type: application/json" \
-            -H "X-Deploy-Secret: $TVBOX_DEPLOY_SECRET" \
-            -d "{\"commit\":\"${GITHUB_SHA}\",\"ref\":\"${GITHUB_REF_NAME}\"}"
-          echo ""
+            -H "X-Deploy-Secret: $SECRET" \
+            -d "{\"commit\":\"${GITHUB_SHA}\",\"ref\":\"${GITHUB_REF_NAME}\"}")
+          echo "HTTP $HTTP_CODE: $(cat /tmp/deploy_resp.txt)"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::Webhook thất bại (HTTP $HTTP_CODE). Kiểm tra lại TVBOX_DEPLOY_URL và TVBOX_DEPLOY_SECRET."
+            exit 1
+          fi
           echo "Đã kích hoạt TV Box cập nhật backend thành công (commit ${GITHUB_SHA::7})."
