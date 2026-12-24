@@ -1,0 +1,70 @@
+name: Deploy Backend to TV Box
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-backend-tvbox
+  cancel-in-progress: true
+
+jobs:
+  build-and-trigger-tvbox:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Build Spring Boot JAR
+        run: |
+          cd backend
+          chmod +x mvnw
+          ./mvnw -B -DskipTests clean package
+          JAR_FILE=$(ls target/watch-party-backend-*.jar | grep -v '\.original$' | head -n 1)
+          cp "$JAR_FILE" ../app.jar
+          cd ..
+          sha256sum app.jar | awk '{print $1}' > app.jar.sha256
+          echo "Built app.jar ($(du -h app.jar | cut -f1)), sha256=$(cat app.jar.sha256)"
+
+      - name: Publish rolling release backend-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NOTE="Auto-built from commit ${GITHUB_SHA::7} at $(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+          if gh release view backend-latest >/dev/null 2>&1; then
+            gh release upload backend-latest app.jar app.jar.sha256 --clobber
+            gh release edit backend-latest --notes "$NOTE"
+          else
+            gh release create backend-latest app.jar app.jar.sha256 \
+              --title "Backend Latest (TV Box Auto-Deploy)" \
+              --notes "$NOTE"
+          fi
+
+      - name: Trigger TV Box deploy webhook
+        env:
+          TVBOX_DEPLOY_URL: ${{ secrets.TVBOX_DEPLOY_URL }}
+          TVBOX_DEPLOY_SECRET: ${{ secrets.TVBOX_DEPLOY_SECRET }}
+        run: |
+          if [ -z "$TVBOX_DEPLOY_URL" ] || [ -z "$TVBOX_DEPLOY_SECRET" ]; then
+            echo "::warning::Chưa cấu hình TVBOX_DEPLOY_URL hoặc TVBOX_DEPLOY_SECRET trong GitHub Secrets."
+            exit 0
+          fi
+          curl -fsS --max-time 25 -X POST "$TVBOX_DEPLOY_URL" \
+            -H "Content-Type: application/json" \
+            -H "X-Deploy-Secret: $TVBOX_DEPLOY_SECRET" \
+            -d "{\"commit\":\"${GITHUB_SHA}\",\"ref\":\"${GITHUB_REF_NAME}\"}"
+          echo ""
+          echo "Đã kích hoạt TV Box cập nhật backend thành công (commit ${GITHUB_SHA::7})."

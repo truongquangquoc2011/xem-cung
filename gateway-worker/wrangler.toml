@@ -1,0 +1,7 @@
+name = "xem-cung-gateway"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+[[kv_namespaces]]
+binding = "GATEWAY_KV"
+id = "22dfd06ad83a4b6d9914fdad177f2546"
