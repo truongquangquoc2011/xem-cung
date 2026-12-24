@@ -8,6 +8,7 @@ import { QualityControl } from './QualityControl';
 import { VideoSharpnessFilter } from './VideoSharpnessFilter';
 import { parseSharpness, sharpnessFilter, SHARPNESS_KEY, type Sharpness } from './videoSharpness';
 import { qualityOptions, type QualityOption } from './videoQuality';
+import { createHlsStartupRecovery } from './hlsStartupRecovery';
 
 let cachedLocalProxyBase: string | null = null;
 let localProxyPromise: Promise<string | null> | null = null;
@@ -235,7 +236,47 @@ export function HtmlVideoPlayer({
     setQualityMode('loading');
 
     const isHls = /\.m3u8(\?|#|$)|\/master\?/i.test(playUrl);
-    if (isHls && Hls.isSupported()) {
+    const nativeHls = isHls && Boolean(video.canPlayType('application/vnd.apple.mpegurl') || video.canPlayType('application/x-mpegURL'));
+    const useHlsJs = isHls && Hls.isSupported();
+    let readyFired = false;
+    let switchingEngine = false;
+    let startupFailed = false;
+    const originalDisableRemotePlayback = video.disableRemotePlayback;
+    // Retain HLS.js and its manual quality picker for working devices.
+    // If Safari exposes native HLS, recover a broken initial load using it,
+    // without remounting the page or changing another viewer's playback.
+    const startup = nativeHls ? createHlsStartupRecovery({
+      initial: useHlsJs ? 'hls' : 'native',
+      nativeAvailable: nativeHls,
+      isVisible: () => !document.hidden,
+      isReady: () => video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA,
+      onNativeFallback: () => {
+        switchingEngine = true;
+        readyFired = false;
+        const previous = hls;
+        hls = null;
+        hlsRef.current = null;
+        previous?.destroy();
+        video.removeAttribute('src');
+        video.querySelectorAll('source').forEach(source => source.remove());
+        video.disableRemotePlayback = originalDisableRemotePlayback;
+        setQualities([]);
+        setQualitySelection(-1);
+        setVideoHeight(0);
+        setQualityMode('native');
+        setBuffering(true);
+        video.src = playUrl;
+        video.load();
+      },
+      onFailure: (reason) => {
+        startupFailed = true;
+        setBuffering(false);
+        cb.current.onError(reason === 'timeout'
+          ? 'Video tải quá lâu. Thử tải lại trang hoặc đổi phiên bản phim.'
+          : 'Safari không phát được nguồn video này. Thử tải lại trang hoặc đổi phiên bản phim.');
+      },
+    }) : null;
+    if (useHlsJs) {
       let useLocalProxy = Boolean(cachedLocalProxyBase);
       const DefaultLoader = Hls.DefaultConfig.loader;
       class CleanPlaylistLoader extends DefaultLoader {
@@ -292,6 +333,7 @@ export function HtmlVideoPlayer({
         networkRetries = 0;
       });
       hls.on(Hls.Events.ERROR, (_e, data) => {
+        if (!hls || startupFailed) return;
         // Nếu proxy Rust cục bộ bị CDN chặn (403/502 Cloudflare TLS check), tự chuyển sang proxy web ngay
         const reqUrl = (data as { url?: string; context?: { url?: string } }).url ??
           (data as { context?: { url?: string } }).context?.url ?? '';
@@ -308,6 +350,9 @@ export function HtmlVideoPlayer({
           return;
         }
         if (!data.fatal) return;
+        // Before the first playable frame, try the platform decoder instead
+        // of continually restarting an engine that Safari cannot open.
+        if (startup?.fail('error')) return;
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRetries < 3) {
           networkRetries++;
           hls?.startLoad();
@@ -318,11 +363,8 @@ export function HtmlVideoPlayer({
           cb.current.onError('Không phát được luồng HLS này.');
         }
       });
-      hls.loadSource(playUrl);
-      hls.attachMedia(video);
     } else {
       setQualityMode(isHls ? 'native' : 'fixed');
-      video.src = playUrl;
     }
 
     const handle: PlayerHandle = {
@@ -343,8 +385,9 @@ export function HtmlVideoPlayer({
     };
 
     const updateVideoHeight = () => setVideoHeight(video.videoHeight || 0);
-    let readyFired = false;
     const onLoaded = () => {
+      if (startupFailed || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
+      switchingEngine = false;
       updateVideoHeight();
       if (Number.isFinite(video.duration) && video.duration > 0) {
         setDuration(video.duration);
@@ -354,16 +397,23 @@ export function HtmlVideoPlayer({
       setBuffering(false);
       cb.current.onReady(handle);
     };
+    const onCanPlay = () => {
+      startup?.ready();
+      onLoaded();
+    };
     const onPlay = () => {
+      if (switchingEngine || startupFailed) return;
       setPlaying(true);
       cb.current.onPlay(video.currentTime);
     };
     const onPause = () => {
       setPlaying(false);
       setControlsVisible(true);
-      if (!video.seeking) cb.current.onPause(video.currentTime);
+      if (!switchingEngine && !startupFailed && !video.seeking) cb.current.onPause(video.currentTime);
     };
     const onPlayingState = () => {
+      if (switchingEngine || startupFailed) return;
+      startup?.ready();
       setPlaying(true);
       setBuffering(false);
     };
@@ -382,6 +432,7 @@ export function HtmlVideoPlayer({
     };
     const onSeeked = () => {
       setBuffering(false);
+      if (switchingEngine || startupFailed) return;
       const nextTime = video.currentTime;
       if (Math.abs(nextTime - lastReportedSeekRef.current) >= 0.25) {
         lastReportedSeekRef.current = nextTime;
@@ -389,16 +440,16 @@ export function HtmlVideoPlayer({
       }
     };
     const onError = () => {
+      if (startupFailed || !video.error) return;
+      if (!hls && startup?.fail('error')) return;
       setBuffering(false);
       if (!hls) cb.current.onError('Không phát được video từ link này.');
     };
+    const onVisibility = () => startup?.visibilityChanged();
 
     video.addEventListener('resize', updateVideoHeight);
     video.addEventListener('loadedmetadata', onLoaded);
-    video.addEventListener('canplay', onLoaded);
-    if (video.readyState >= 1) {
-      onLoaded();
-    }
+    video.addEventListener('canplay', onCanPlay);
     video.addEventListener('play', onPlay);
     video.addEventListener('pause', onPause);
     video.addEventListener('playing', onPlayingState);
@@ -407,11 +458,21 @@ export function HtmlVideoPlayer({
     video.addEventListener('seeking', onSeeking);
     video.addEventListener('seeked', onSeeked);
     video.addEventListener('error', onError);
+    document.addEventListener('visibilitychange', onVisibility);
+    startup?.arm();
+    if (hls) {
+      hls.loadSource(playUrl);
+      hls.attachMedia(video);
+    } else {
+      video.src = playUrl;
+    }
 
     return () => {
+      startup?.dispose();
+      document.removeEventListener('visibilitychange', onVisibility);
       video.removeEventListener('resize', updateVideoHeight);
       video.removeEventListener('loadedmetadata', onLoaded);
-      video.removeEventListener('canplay', onLoaded);
+      video.removeEventListener('canplay', onCanPlay);
       video.removeEventListener('play', onPlay);
       video.removeEventListener('pause', onPause);
       video.removeEventListener('playing', onPlayingState);
